@@ -1,0 +1,6 @@
+/.tools/
+/.venv/
+.pytest_cache/
+/generator/src/weather/.cache/
+/generator/src/weather/runs/
+/generator/src/weather/results/

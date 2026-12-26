@@ -109,7 +109,8 @@ def write_rt_metadata_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.write.tmp")
     with temporary.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=RT_FIELDNAMES, extrasaction="ignore")
+        fields = RT_FIELDNAMES + (["weather_json"] if rows and "weather_json" in rows[0] else [])
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
         f.flush()
@@ -212,11 +213,16 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def add_awgn(signal: np.ndarray, snr_db: float, rng: np.random.Generator) -> np.ndarray:
-    power = float(np.mean(np.abs(signal) ** 2))
-    if power <= 0.0:
+def add_awgn(signal: np.ndarray, snr_db: float, rng: np.random.Generator, *,
+             noise_power: float | None = None) -> np.ndarray:
+    """Optional variance per complex sample, in squared echo-amplitude units."""
+    if noise_power is None:
+        power = float(np.mean(np.abs(signal) ** 2))
+        if power <= 0.0:
+            return signal.copy()
+        noise_power = power / (10.0 ** (float(snr_db) / 10.0))
+    if noise_power == 0.0:
         return signal.copy()
-    noise_power = power / (10.0 ** (float(snr_db) / 10.0))
     noise = math.sqrt(noise_power / 2.0) * (
         rng.standard_normal(signal.shape) + 1j * rng.standard_normal(signal.shape)
     )
@@ -513,6 +519,8 @@ def update_probe_positions(scene: Any, probe_names: list[str], positions: np.nda
 
 
 def run_solver(scene: Any, solver: Any, cfg: dict[str, Any]) -> np.ndarray:
+    options = {key: int(cfg["rt_" + key]) for key in
+               ("samples_per_src", "max_num_paths_per_src", "seed") if "rt_" + key in cfg}
     paths = solver(
         scene,
         max_depth=int(cfg.get("rt_max_depth", 2)),
@@ -523,12 +531,17 @@ def run_solver(scene: Any, solver: Any, cfg: dict[str, Any]) -> np.ndarray:
         edge_diffraction=bool(cfg.get("rt_edge_diffraction", False)),
         refraction=bool(cfg.get("rt_refraction", False)),
         synthetic_array=bool(cfg.get("rt_synthetic_array", False)),
+        **options,
     )
-    a, _ = paths.cir(
-        sampling_frequency=float(cfg.get("rt_cir_sampling_frequency_hz", 122.88e6)),
-        normalize_delays=False,
-        out_type="numpy",
-    )
+    sampling_frequency = float(cfg.get("rt_cir_sampling_frequency_hz", 122.88e6))
+    settings = cfg.get("weather_run")
+    if settings is None:
+        a, _ = paths.cir(sampling_frequency=sampling_frequency, normalize_delays=False, out_type="numpy")
+    else:
+        from weather import extract_cir
+
+        rays = extract_cir(paths, scene, sampling_frequency=sampling_frequency)
+        a = rays.apply(settings.weather, outdoor=settings.outdoor).a
     return np.asarray(a, dtype=np.complex128)
 
 
@@ -723,6 +736,8 @@ def generate_case(
     from sionna.rt import PathSolver
 
     solver = PathSolver()
+    if cfg.get("rt_cpu"):
+        solver.loop_mode = "evaluated"
     stride = max(1, int(cfg.get("rt_snapshot_stride", 1)))
     solved_indices = np.arange(0, num_snapshots, stride, dtype=np.int32)
     if solved_indices[-1] != num_snapshots - 1:
@@ -755,7 +770,9 @@ def generate_case(
 
     return_per_scatterer = weights[None, :] * csi_one_way * csi_one_way
     signal_clean = np.sum(return_per_scatterer, axis=1)
-    signal_noisy = add_awgn(signal_clean, noise_snr, rng)
+    settings = cfg.get("weather_run")
+    noise_power = settings.noise_power if settings else None
+    signal_noisy = add_awgn(signal_clean, noise_snr, rng, noise_power=noise_power)
     f_axis, t_axis, s_complex, s_db = compute_stft(
         signal_noisy,
         fs,
@@ -873,8 +890,18 @@ def generate_case(
         "rt_cir_sampling_frequency_hz": float(cfg.get("rt_cir_sampling_frequency_hz", 122.88e6)),
     }
 
+    preview_db = s_db
+    if settings is not None:
+        metadata["weather_json"] = settings.metadata()
+        if noise_power is not None:
+            power = float(np.mean(np.abs(signal_clean)**2))
+            metadata["noise_snr_db"] = (10 * math.log10(power / noise_power)
+                                        if power > 0 and noise_power > 0 else None)
+        if settings.stft_reference_db is not None:
+            # Preserve the original relative S_dB tensor and profile metrics.
+            preview_db = 20*np.log10(np.maximum(np.abs(s_complex), 1e-30)) - settings.stft_reference_db
     save_stft_image(
-        s_db,
+        preview_db,
         f_axis,
         root / image_rel,
         f_min_hz=float(cfg["doppler_plot_min_hz"]),
@@ -950,6 +977,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Generate UAV STFT samples using Sionna RT PathSolver.")
     parser.add_argument("--root", type=Path, default=PROJECT_ROOT / "outputs" / "dataset")
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "config" / "etoile.yaml")
+    parser.add_argument("--weather-config", type=Path, help="Optional outdoor weather and noise JSON")
+    parser.add_argument("--cpu", action="store_true", help="Use the single-thread LLVM RT backend")
+    parser.add_argument("--rt-samples-per-src", type=int, help="Override PathSolver rays per source")
+    parser.add_argument("--rt-max-num-paths-per-src", type=int, help="Override PathSolver path capacity")
     parser.add_argument("--samples-per-class", type=int, default=None)
     parser.add_argument("--classes", nargs="*", default=list(RT_CLASS_SPECS))
     parser.add_argument("--start-index", type=int, default=None, help="First sample index to generate, inclusive.")
@@ -962,6 +993,18 @@ def main() -> int:
 
     args.classes = expand_class_args(args.classes)
     cfg = resolve_config_paths(read_simple_yaml(args.config), args.config)
+    if "weather" in cfg or "weather_run" in cfg:
+        parser.error("Pass weather settings as a separate JSON file using --weather-config")
+    for key in ("rt_samples_per_src", "rt_max_num_paths_per_src"):
+        if getattr(args, key) is not None:
+            if getattr(args, key) < 1:
+                parser.error(f"{key} must be positive")
+            cfg[key] = getattr(args, key)
+    if args.cpu:
+        cfg["rt_cpu"] = True
+    if args.weather_config:
+        from weather.generation import WeatherRun
+        cfg["weather_run"] = WeatherRun.read(args.weather_config, cfg)
     if args.samples_per_class is not None:
         cfg["samples_per_class"] = int(args.samples_per_class)
     if args.rt_snapshot_stride is not None:
@@ -978,6 +1021,12 @@ def main() -> int:
         sample_indices = range(int(cfg["samples_per_class"]))
 
     root = args.root
+    if cfg.get("weather_run") or (root / "database").is_dir():
+        from weather.generation import check_output
+        check_output(root, cfg, args.resume, args.snapshot_override)
+    if cfg.get("rt_cpu"):
+        from weather.sionna_adapter import cpu_runtime
+        cpu_runtime()
     ensure_dirs(root)
     manifest_path = root / "database" / "manifest.jsonl"
     metadata_path = root / "database" / "metadata.csv"
@@ -987,6 +1036,9 @@ def main() -> int:
     if args.resume and metadata_path.exists():
         with metadata_path.open("r", encoding="utf-8", newline="") as f:
             rows.extend(csv.DictReader(f))
+        if cfg.get("weather_run"):
+            from weather.generation import restore_weather_rows
+            rows = restore_weather_rows(root, rows, cfg["weather_run"])
     done = {row["sample_id"] for row in rows}
     write_rt_manifest(manifest_path, rows)
 

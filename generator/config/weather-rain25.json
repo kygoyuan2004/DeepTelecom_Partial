@@ -1,0 +1,19 @@
+{
+  "outdoor": true,
+  "weather": {
+    "enabled": true,
+    "gas_enabled": true,
+    "rain_enabled": true,
+    "fog_enabled": true,
+    "temperature_k": 288.15,
+    "pressure_hpa": 1013.25,
+    "water_vapor_density_g_m3": 7.5,
+    "rain_rate_mm_h": 25.0,
+    "liquid_water_density_g_m3": 0.0,
+    "liquid_water_temperature_k": 288.15,
+    "polarization_tilt_deg": 90.0,
+    "elevation_mode": "auto"
+  },
+  "noise_power": 1e-22,
+  "stft_reference_db": -175.0
+}
