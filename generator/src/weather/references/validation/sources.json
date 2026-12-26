@@ -1,0 +1,37 @@
+{
+  "workbook": {
+    "url": "https://www.itu.int/en/ITU-R/study-groups/rsg3/rwp3m/Validation%20Example/CG-3M3J-13-ValEx-Rev8.3.1.xlsx",
+    "sha256": "b6d3bec60105b32fa5100682cc90717724794413dedd1d00d81cfc5084904e0c"
+  },
+  "table": {
+    "url": "https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.838-3-200503-I!!PDF-E.pdf",
+    "sha256": "3ab7482993e51fc63c5127a72e9e8930614e73652ac614882760817e7c1469cb"
+  },
+  "files": {
+    "gas_detail.csv": {
+      "source": "P.676-13 SpAtt!E19:I28,N19:R28",
+      "rows": 5,
+      "sha256": "3350e8be81c89d9875b577d74a8c52c74573d63f193c5832300d9e3eced6b80f"
+    },
+    "gas.csv": {
+      "source": "P.676-13 SpAtt!C34:F383",
+      "rows": 350,
+      "sha256": "dc392a79f888b4fa77f36eced6ecbc4051dba71ac32d79253281ae24d4d24132"
+    },
+    "rain.csv": {
+      "source": "P.838-3 Sp.Att!F20:P83",
+      "rows": 64,
+      "sha256": "1c72e80c7f309ec55aad70475bafc0d806e8c2bc72560270ab3bf1b384e36184"
+    },
+    "cloud.csv": {
+      "source": "P.840-9 A_Clouds!C21:M52",
+      "rows": 32,
+      "sha256": "6eed4e52731b1e57ccf49cf8da4615a24ceb67aea4703d230588f4d4c95b52e2"
+    },
+    "rain_rounded.csv": {
+      "source": "ITU-R P.838-3 Table 5 pp. 5-8",
+      "rows": 116,
+      "sha256": "089590ed365393d5801d25cff416b4f16877811486634ecf62ce0c24a93a07ee"
+    }
+  }
+}

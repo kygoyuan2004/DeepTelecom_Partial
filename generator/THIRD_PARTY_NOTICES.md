@@ -1,5 +1,16 @@
 # Third-party notices
 
+## Weather reference data
+
+The weather calculations implement [ITU-R P.676-13](https://www.itu.int/rec/R-REC-P.676-13-202208-I/en),
+[P.838-3](https://www.itu.int/rec/R-REC-P.838-3-200503-I/en) and
+[P.840-9](https://www.itu.int/rec/R-REC-P.840-9-202308-I/en). Spectral parameters
+and numerical validation examples are derived from ITU publications.
+The [validation index](src/weather/references/validation/sources.json) records
+sources and checksums. ITU retains rights to its publications.
+
+## Generator dependencies
+
 The `generator/` source code written for DeepTelecom is distributed under the repository's [Apache License 2.0](../LICENSE). No third-party Python source, binary package, mesh, generated dataset, or scene asset is copied into this directory.
 
 Running the generator installs or imports third-party projects, including:
