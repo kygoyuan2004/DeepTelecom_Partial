@@ -535,7 +535,7 @@ def run_solver(scene: Any, solver: Any, cfg: dict[str, Any]) -> np.ndarray:
     )
     sampling_frequency = float(cfg.get("rt_cir_sampling_frequency_hz", 122.88e6))
     settings = cfg.get("weather_run")
-    if settings is None:
+    if settings is None or not settings.weather.enabled:
         a, _ = paths.cir(sampling_frequency=sampling_frequency, normalize_delays=False, out_type="numpy")
     else:
         from weather import extract_cir
@@ -1036,9 +1036,9 @@ def main() -> int:
     if args.resume and metadata_path.exists():
         with metadata_path.open("r", encoding="utf-8", newline="") as f:
             rows.extend(csv.DictReader(f))
-        if cfg.get("weather_run"):
-            from weather.generation import restore_weather_rows
-            rows = restore_weather_rows(root, rows, cfg["weather_run"])
+    if args.resume and cfg.get("weather_run"):
+        from weather.generation import restore_weather_rows
+        rows = restore_weather_rows(root, rows, cfg["weather_run"])
     done = {row["sample_id"] for row in rows}
     write_rt_manifest(manifest_path, rows)
 

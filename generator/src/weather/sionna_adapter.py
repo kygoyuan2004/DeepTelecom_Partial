@@ -43,6 +43,9 @@ def cpu_runtime():
 
 def _expand(x, a):
     """Synthetic [rx,tx,path] or explicit [rx,ra,tx,ta,path] -> CIR with time."""
+    # RT 2.0.1 omits polarization axes from explicit-array delays on empty links.
+    if x.ndim == 5 and x.shape[-1] == 0 and a.ndim == 6:
+        x = x.reshape(a.shape[:-1])
     if x.ndim == 3 and a.ndim in (5, 6):
         x = x[:, None, :, None, :]
     return x[..., None] if a.ndim == x.ndim + 1 else x
@@ -60,12 +63,17 @@ class Channel:
     a: np.ndarray
     tau: np.ndarray
     loss: Attenuation
+    valid: np.ndarray | None = None
 
     def cfr(self, offsets_hz):
         """Subcarrier offsets, not absolute RF frequencies. Time precedes frequency."""
         offsets = np.atleast_1d(np.asarray(offsets_hz, float))
-        t = np.where(np.isfinite(self.tau) & (self.tau >= 0), self.tau, 0.).astype(float)
-        a = self.a
+        ok = np.isfinite(self.tau) & (self.tau >= 0)
+        if self.valid is not None:
+            ok &= self.valid
+        t = np.where(ok, self.tau, 0.).astype(float)
+        # Keep the raw CIR intact when weather is off, but never sum padded paths.
+        a = np.where(_expand(ok, self.a), self.a, 0.)
         if a.ndim == t.ndim or (t.ndim, a.ndim) == (3, 5):
             a = a[..., None]
         phase = np.exp(-2j * np.pi * _expand(t, a)[..., None] * offsets)
@@ -86,7 +94,7 @@ class RayBundle:
         """Supply (gas,rain,fog) segment fractions or explicitly assume outdoor paths."""
         if config is None or not config.enabled:
             zero = np.zeros(self.tau.shape, float)
-            return Channel(self.a, self.tau, Attenuation(zero, zero, zero))
+            return Channel(self.a, self.tau, Attenuation(zero, zero, zero), self.valid)
         if exposure is None:
             if not outdoor or self.penetrates:
                 raise ValueError("Confirm outdoor=True or supply explicit segment exposure for mixed paths")
@@ -99,7 +107,7 @@ class RayBundle:
             raise ValueError("Supply one weather scenario per CIR or match the segment shape")
         loss = Attenuation(*(part.sum(-1) for part in segments))
         a = attenuate(self.a, loss.total)
-        return Channel(np.where(_expand(self.valid, a), a, 0.), self.tau, loss)
+        return Channel(np.where(_expand(self.valid, a), a, 0.), self.tau, loss, self.valid)
 
 
 def _endpoints(positions, n_devices, n_ports):
@@ -120,7 +128,7 @@ def extract_cir(paths, scene, *, sampling_frequency=1., num_time_steps=1):
         raise ValueError("Scene frequency changed after solving paths")
     ok = np.isfinite(tau) & (tau >= 0) & paths.valid.numpy().astype(bool)
     if tau.size == 0:
-        empty = np.zeros(tau.shape + (1,))
+        empty = np.zeros(tau.shape + (paths.interactions.shape[0] + 1,))
         return RayBundle(a, tau, f, ok, empty, empty)
     if paths.synthetic_array:
         nr, nt, _ = tau.shape
@@ -134,7 +142,9 @@ def extract_cir(paths, scene, *, sampling_frequency=1., num_time_steps=1):
     current = np.broadcast_to(tx, tau.shape + (3,))
     segments = []
     for kind, vertex in zip(kinds, paths.vertices.numpy()):
-        point = np.where((ok & (kind != 0))[..., None], vertex, current)
+        # NONE marks trailing padding. Finish the ray at the first such slot,
+        # then repeat the receiver so only trailing segments have zero length.
+        point = np.where((ok & (kind != 0))[..., None], vertex, rx)
         segments.append(point - current)
         current = point
     segments.append(rx - current)

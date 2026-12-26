@@ -1,6 +1,7 @@
 """Opt-in outdoor propagation and measurement settings for the UAV generator."""
 from dataclasses import asdict, dataclass
 import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -12,12 +13,12 @@ from .model import specific_attenuation
 @dataclass(frozen=True)
 class WeatherRun:
     weather: WeatherConfig
-    outdoor: bool
+    outdoor: bool = False
     noise_power: float | None = None
     stft_reference_db: float | None = None
 
     def __post_init__(self):
-        if self.outdoor is not True:
+        if type(self.outdoor) is not bool or (self.weather.enabled and not self.outdoor):
             raise ValueError("UAV weather requires explicit outdoor=true and no penetrations")
         for key in ("noise_power", "stft_reference_db"):
             value = getattr(self, key)
@@ -39,7 +40,10 @@ class WeatherRun:
         fields.setdefault("polarization_tilt_deg", 90.)  # Generator ports are V/V.
         cfg = WeatherConfig(**fields)
         if not cfg.enabled:
-            return None
+            # A clear control can still request the same receiver as a rainy run.
+            if params.get("noise_power") is None and params.get("stft_reference_db") is None:
+                return None
+            return cls(cfg, **params)
         if "outdoor" not in params:
             raise ValueError("UAV weather requires explicit outdoor=true")
         if simulation.get("rt_refraction", False):
@@ -54,8 +58,8 @@ class WeatherRun:
         return "noiseless" if self.noise_power == 0 else "fixed_power"
 
     def metadata(self):
-        return json.dumps(dict(**asdict(self), noise_mode=self.noise_mode,
-                               standards=["P.676-13", "P.838-3", "P.840-9"]),
+        standards = ["P.676-13", "P.838-3", "P.840-9"] if self.weather.enabled else []
+        return json.dumps(dict(**asdict(self), noise_mode=self.noise_mode, standards=standards),
                           sort_keys=True, allow_nan=False)
 
 
@@ -73,8 +77,15 @@ def check_output(root, cfg, resume, snapshot_override):
                 if "weather_json" in next(csv.reader(stream), []):
                     raise ValueError("Missing weather.json for a weather dataset")
         return
-    signature = dict(simulation={k: v for k, v in cfg.items()
-                                 if k not in ("weather_run", "samples_per_class")},
+    simulation = {k: v for k, v in cfg.items() if k not in ("weather_run", "samples_per_class")}
+    # Custom scenes can move. A changed file at an unchanged path must not pass.
+    for field in ("scene_xml_path", "calibrated_materials_json"):
+        if simulation.get(field):
+            path = Path(simulation[field])
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            simulation[field] = {"name": path.name, "sha256": digest}
+    signature = dict(simulation=simulation,
                      snapshots=snapshot_override or cfg["num_snapshots"],
                      propagation=json.loads(settings.metadata()))
     if marker.exists():
@@ -89,7 +100,7 @@ def check_output(root, cfg, resume, snapshot_override):
 
 
 def restore_weather_rows(root, rows, settings):
-    """CSV records completion first. JSONL preserves types, including null SNR."""
+    """Verify completed samples before rewriting any output. Read only NPZ metadata."""
     import numpy as np
 
     manifest = root / "database/manifest.jsonl"
@@ -98,22 +109,44 @@ def restore_weather_rows(root, rows, settings):
         with manifest.open(encoding="utf8") as stream:
             for line in stream:
                 row = json.loads(line)
-                saved[row["sample_id"]] = row
-    expected = settings.metadata()
+                key = row["sample_id"]
+                if key in saved:
+                    raise ValueError(f"Duplicate manifest entry for {key}")
+                saved[key] = row
+
+    if not rows and any(root.glob("tensors/*/*.npz")):
+        raise ValueError("Missing or empty metadata CSV for existing weather tensors")
+    expected = json.loads(settings.metadata())
     restored = []
+    seen = set()
     for record in rows:
         key = record["sample_id"]
-        row = saved.get(key)
-        # The last JSONL write may be missing. Older resumes also stringified it.
-        if row is None or not isinstance(row.get("num_snapshots"), int):
-            path = (root / record["tensor_path"]).resolve()
-            if not path.is_relative_to((root / "tensors").resolve()):
-                raise ValueError("Expected a tensor within the dataset")
-            with np.load(path, allow_pickle=False) as sample:
-                row = json.loads(sample["metadata_json"].item())
-            row["sample_elapsed_s"] = float(record["sample_elapsed_s"])
-        if (row["sample_id"] != key or row.get("weather_json") != expected
-                or record.get("weather_json") != expected):
-            raise ValueError(f"Inconsistent weather metadata for {key}")
+        if key in seen:
+            raise ValueError(f"Duplicate metadata CSV entry for {key}")
+        seen.add(key)
+        path = (root / record["tensor_path"].replace("\\", "/")).resolve()
+        if not path.is_relative_to((root / "tensors").resolve()) or not path.is_file():
+            raise ValueError(f"Missing or invalid tensor for {key}")
+        with np.load(path, allow_pickle=False) as sample:
+            row = json.loads(sample["metadata_json"].item())
+        if not {"sample_id", "class_id", "num_snapshots", "tensor_path", "random_seed"} <= row.keys():
+            raise ValueError(f"Incomplete tensor metadata for {key}")
+        row["sample_elapsed_s"] = float(record["sample_elapsed_s"])
+
+        # CSV is written first. JSONL may lack the last row or contain legacy strings.
+        prior = saved.pop(key, None)
+        for source in (record, row, prior):
+            if source is not None and json.loads(source.get("weather_json", "null")) != expected:
+                raise ValueError(f"Inconsistent weather metadata for {key}")
+        for field, value in row.items():
+            if field == "weather_json":
+                continue
+            text = "" if value is None else str(value)
+            if record.get(field) != text:
+                raise ValueError(f"Inconsistent CSV metadata for {key}: {field}")
+            if prior is not None and (field not in prior or prior[field] not in (value, text, str(value))):
+                raise ValueError(f"Inconsistent manifest metadata for {key}: {field}")
         restored.append(row)
+    if saved:
+        raise ValueError("Manifest contains samples missing from metadata CSV")
     return restored

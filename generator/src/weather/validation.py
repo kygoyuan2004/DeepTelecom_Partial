@@ -14,6 +14,8 @@ from .rain import rain_coefficients, rain_specific_attenuation
 REFERENCE = Path(__file__).resolve().parent / "references" / "validation"
 RTOL, ATOL = 1e-5, 1e-8
 TABLE = "P.838-3 Table 5"
+# Signed residuals (Table 4 fit minus Table 5 print). Keep all three as print failures.
+TABLE5_ALPHA_V = {4: -5.08275158044e-5, 37: -5.04551101355e-5, 66: -5.02634573164e-5}
 
 
 def _read(name):
@@ -154,11 +156,19 @@ def run(output: Path):
         failed = sum((r["source"] == TABLE) == table for r in failures)
         summary.update({f"{name}_checks": count, f"{name}_failures": failed,
                         f"{name}_status": "FAIL" if failed else "PASS"})
+    printed = [r for r in failures if r["source"] == TABLE]
+    summary["table5_regression_ok"] = len(printed) == len(TABLE5_ALPHA_V) and all(
+        r["quantity"] == "alpha_v" and r["ghz"] in TABLE5_ALPHA_V
+        and abs(r["computed"] - r["reference"] - TABLE5_ALPHA_V[r["ghz"]]) <= 1e-12
+        for r in printed
+    )
     with (output / "validation_summary.json").open("x", encoding="utf-8") as stream:
         json.dump(summary, stream, indent=2)
         stream.write("\n")
     if summary["formula_failures"]:
         raise AssertionError(f"Formula validation failed. See {output / 'validation_failures.csv'}")
+    if not summary["table5_regression_ok"]:
+        raise AssertionError(f"Table 5 discrepancies changed. See {output / 'validation_failures.csv'}")
     return summary
 
 

@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 import build_rt_uav_stft_dataset as gen
-from weather import gas_specific_attenuation, rain_specific_attenuation
-from weather.generation import WeatherRun
+from weather import WeatherConfig, gas_specific_attenuation, rain_specific_attenuation
+from weather.generation import WeatherRun, check_output
 from weather.sionna_adapter import RayBundle
 
 
@@ -59,6 +59,17 @@ def test_etoile_weather_cli(tmp_path, monkeypatch):
     assert "weather_json" not in dry_meta
     assert not (tmp_path / "off/database/weather.json").exists()
 
+    # The propagation switch must not silently change the receiver controls.
+    control = tmp_path / "control.json"
+    control.write_text('{"weather":{"enabled":false},"noise_power":0,"stft_reference_db":-175}')
+    quiet = run("quiet", "--weather-config", str(control))
+    np.testing.assert_array_equal(quiet["signal_clean"], dry["signal_clean"])
+    np.testing.assert_array_equal(quiet["signal_noisy"], quiet["signal_clean"])
+    meta = json.loads(str(quiet["metadata_json"]))
+    assert meta["noise_snr_db"] is None
+    assert json.loads(meta["weather_json"])["noise_mode"] == "noiseless"
+    run("quiet", "--weather-config", str(control), "--resume")
+
     # Keep the actual RT solver. Check each complex ray before coherent summation.
     original = RayBundle.apply
     observed = []
@@ -105,6 +116,8 @@ def test_etoile_weather_cli(tmp_path, monkeypatch):
 
     db = tmp_path / "rain/database"
     before = (db / "manifest.jsonl").read_bytes()
+    params["weather"]["rain_rate_mm_h"] = 25  # Same physical setting as 25.0.
+    path.write_text(json.dumps(params))
     run("rain", *options, "--resume")
     assert len(observed) == 4
     assert (db / "manifest.jsonl").read_bytes() == before
@@ -153,3 +166,63 @@ def test_fixed_noise_and_absolute_stft():
     z = gen.compute_stft(x, 20000, 48, 36, 512)[2]
     scaled = gen.compute_stft(.1*x, 20000, 48, 36, 512)[2]
     np.testing.assert_allclose(scaled, .1*z, atol=1e-8, rtol=2e-6)
+
+
+def test_receiver_only_options(tmp_path):
+    path = tmp_path / "control.json"
+    path.write_text('{"weather":{"enabled":false},"stft_reference_db":-175}')
+    assert WeatherRun.read(path, {"rt_refraction": True}).stft_reference_db == -175
+    path.write_text('{"weather":{"enabled":false},"noise_power":1e-22}')
+    assert WeatherRun.read(path, {}).noise_mode == "fixed_power"
+    path.write_text('{"weather":{"enabled":false},"noise_power":-1}')
+    with pytest.raises(ValueError, match="non-negative"):
+        WeatherRun.read(path, {})
+
+
+@pytest.mark.parametrize("asset", ["scene_xml_path", "calibrated_materials_json"])
+def test_resume_uses_asset_content(tmp_path, asset):
+    cfg = dict(weather_run=WeatherRun(WeatherConfig(enabled=True), True), num_snapshots=64)
+    root = tmp_path / "output"
+    for directory in ("original", "relocated"):
+        path = tmp_path / directory / "asset"
+        path.parent.mkdir()
+        path.write_bytes(b"original")
+        cfg[asset] = str(path)
+        check_output(root, cfg, directory == "relocated", None)
+    signature = json.loads((root / "database/weather.json").read_text())
+    assert str(tmp_path) not in str(signature)
+    path.write_bytes(b"modified")
+    with pytest.raises(ValueError, match="identical"):
+        check_output(root, cfg, True, None)
+
+
+@pytest.mark.parametrize("conflict", [
+    "manifest", "csv", "tensor", "missing_csv", "missing_tensor", "missing_field",
+])
+def test_resume_rejects_inconsistent_records_before_writing(tmp_path, monkeypatch, conflict):
+    path = tmp_path / "options.json"
+    path.write_text('{"weather":{"enabled":true},"outdoor":true}')
+    monkeypatch.setattr(sys, "argv", [
+        "generator", "--root", str(tmp_path), "--weather-config", str(path),
+        "--snapshot-override", "64", "--max-new-samples", "0", "--resume",
+    ])
+    assert gen.main() == 0
+    db = tmp_path / "database"
+    row = dict(sample_id="case", class_id="pitch30_v10", num_snapshots=64, random_seed=42,
+               tensor_path="tensors/pitch30_v10/case.npz", sample_elapsed_s=1.,
+               weather_json=WeatherRun.read(path, {"carrier_frequency_hz": 28e9}).metadata())
+    gen.write_rt_manifest(db / "manifest.jsonl", [dict(row, num_snapshots=32) if conflict == "manifest" else row])
+    if conflict == "missing_csv":
+        (db / "metadata.csv").unlink()
+    else:
+        gen.write_rt_metadata_csv(db / "metadata.csv", [dict(row, random_seed=41) if conflict == "csv" else row])
+    if conflict != "missing_tensor":
+        tensor = dict(row, num_snapshots=32) if conflict == "tensor" else row.copy()
+        tensor.pop("sample_elapsed_s")
+        if conflict == "missing_field":
+            tensor.pop("num_snapshots")
+        np.savez(tmp_path / row["tensor_path"], metadata_json=json.dumps(tensor))
+    before = {p: p.read_bytes() for p in db.iterdir()}
+    with pytest.raises(ValueError, match="(?i)metadata|tensor|manifest|CSV"):
+        gen.main()
+    assert {p: p.read_bytes() for p in db.iterdir()} == before

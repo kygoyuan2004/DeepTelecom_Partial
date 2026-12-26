@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from weather import validation
-from weather.gas import gas_specific_attenuation
+from weather.gas import gas_components, gas_specific_attenuation
 from weather.rain import rain_coefficients, rain_specific_attenuation
 
 
@@ -16,8 +16,38 @@ def test_full_offline_validation(tmp_path):
     # Pin the known discrepancies to catch newly introduced regressions. These
     # three comparisons retain FAIL in the results, irrespective of pytest.
     with (tmp_path / "validation_failures.csv").open(encoding="utf-8") as stream:
-        mismatches = [(r["source"], r["quantity"], float(r["ghz"])) for r in csv.DictReader(stream)]
+        failures = list(csv.DictReader(stream))
+    mismatches = [(r["source"], r["quantity"], float(r["ghz"])) for r in failures]
     assert mismatches == [(validation.TABLE, "alpha_v", f) for f in (4, 37, 66)]
+    assert summary["table5_status"] == "FAIL"
+    assert summary["table5_regression_ok"]
+
+
+@pytest.mark.parametrize("ghz", [4, 67])  # Increased known residual vs. new discrepancy.
+def test_table5_regression_fails_validation(tmp_path, monkeypatch, ghz):
+    def altered_coefficients(f, elevation=0, tilt=0):
+        k, alpha = rain_coefficients(f, elevation, tilt)
+        return k, alpha + 0.1 * ((f == ghz * 1e9) & (tilt == 90))
+
+    monkeypatch.setattr(validation, "rain_coefficients", altered_coefficients)
+    with pytest.raises(AssertionError, match="Table 5"):
+        validation.run(tmp_path)
+
+
+# ITU-R SG3 Rev 8.3.1 (references/validation/sources.json), P.676-13 A_Gas_A1_2.2.1a.
+# C23 = 28 GHz. M:O give total pressure, temperature and density. W:Y give dry, wet and total dB/km.
+@pytest.mark.parametrize("total_hpa,temp_k,rho_g_m3,expected", [
+    (1013.2439934445522, 288.14967500000256, 7.4998125023437305,
+     (0.018331839318012747, 0.08251160823440566, 0.1008434475524184)),
+    (683.9745805125233, 267.38998505330613, 1.5176696649277726,
+     (0.01043208285890311, 0.012975305149212971, 0.023407388008116082)),
+    (31.24186962508998, 220.23711299349236, 6.148022061982844e-05,
+     (3.804039423079048e-05, 3.429779609546453e-08, 3.807469202688594e-05)),
+], ids=["row-23", "row-600", "row-800"])
+def test_gas_at_different_atmospheric_layers(total_hpa, temp_k, rho_g_m3, expected):
+    dry, wet = gas_components(28e9, temp_k, total_hpa, rho_g_m3)
+    total = gas_specific_attenuation(28e9, temp_k, total_hpa, rho_g_m3)
+    np.testing.assert_allclose((dry, wet, total), expected, rtol=1e-12, atol=0)
 
 
 def test_pressure_is_total_in_public_api():
