@@ -1,63 +1,15 @@
-"""Signal-level DeepTelecom prototype.
+"""Compatibility imports for DeepTelecom_Partial af1c173. New code uses deeptelecom."""
 
-The package is intentionally independent from the legacy UAV echo output. It
-uses a canonical complex-baseband waveform, an explicit multi-path channel,
-and a pilot-based multi-transmitter receiver.
-"""
+from importlib import import_module
 
-from .waveforms import Waveform, load_waveform, qpsk_waveform, write_waveform_npz
-from .channels import (
-    ChannelPath,
-    LinkChannel,
-    TimeVaryingFlatChannel,
-    MultiBaseStationScene,
-    free_space_path,
-    load_time_varying_csi,
-)
-from .separation import (
-    orthogonal_pilots,
-    build_training_frames,
-    separate_and_recover,
-)
-from .rfgpt_bridge import load_rfgpt_waveform, load_metadata_row_waveform, read_metadata_csv
-from .sionna_adapter import (
-    cir_to_cfr,
-    cir_samples_to_cfr,
-    pathloss_db_to_gain,
-    TimeVaryingMultipathChannel,
-    SionnaChannelArtifact,
-    artifact_from_cir,
-    artifact_from_csi,
-    load_sionna_artifact,
-    solve_sionna_link,
-    save_sionna_artifact,
-)
+from deeptelecom import signal_channel as _package
 
-__all__ = [
-    "Waveform",
-    "load_waveform",
-    "qpsk_waveform",
-    "write_waveform_npz",
-    "ChannelPath",
-    "LinkChannel",
-    "TimeVaryingFlatChannel",
-    "MultiBaseStationScene",
-    "free_space_path",
-    "load_time_varying_csi",
-    "orthogonal_pilots",
-    "build_training_frames",
-    "separate_and_recover",
-    "load_rfgpt_waveform",
-    "load_metadata_row_waveform",
-    "read_metadata_csv",
-    "cir_to_cfr",
-    "cir_samples_to_cfr",
-    "pathloss_db_to_gain",
-    "TimeVaryingMultipathChannel",
-    "SionnaChannelArtifact",
-    "artifact_from_cir",
-    "artifact_from_csi",
-    "load_sionna_artifact",
-    "solve_sionna_link",
-    "save_sionna_artifact",
-]
+__all__ = _package.__all__
+
+
+def __getattr__(name):
+    if name in __all__:
+        return getattr(_package, name)
+    if name in ["channels", "waveforms", "sionna_adapter", "rfgpt_bridge", "separation"]:
+        return import_module("deeptelecom.signal_channel." + name)
+    raise AttributeError(name)

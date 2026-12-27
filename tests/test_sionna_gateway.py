@@ -1,10 +1,20 @@
 from pathlib import Path
 import unittest
+from importlib.metadata import PackageNotFoundError, version
 
 from agentic_gateway.sionna_gateway import GatewayLayout, build_command
 
 
+try:
+    version("sionna-rt")
+except PackageNotFoundError:
+    HAS_SIONNA_RT = False
+else:
+    HAS_SIONNA_RT = True
+
+
 class GatewayInterfaceTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_SIONNA_RT, "optional sionna-rt dependency is not installed")
     def test_gateway_layout_resolves_checked_in_runtime(self) -> None:
         layout = GatewayLayout.from_file()
         self.assertTrue(layout.runner.is_file())

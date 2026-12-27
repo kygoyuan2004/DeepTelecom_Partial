@@ -1,21 +1,15 @@
-"""Auditable gateway task allocation for the signal/channel world model."""
+"""Compatibility imports for DeepTelecom_Partial af1c173. New code uses deeptelecom."""
 
-from .allocator import (
-    BaseStationState,
-    GatewayState,
-    TaskRequest,
-    allocate_tasks,
-)
-__all__ = ["BaseStationState", "GatewayState", "TaskRequest", "allocate_tasks"]
-__all__ += ["GatewayLayout", "build_command", "run_real_sionna_gateway", "gateway_state_from_manifest"]
+from importlib import import_module
+
+from deeptelecom import agentic_gateway as _package
+
+__all__ = _package.__all__
 
 
-def __getattr__(name: str):
-    if name in {"GatewayLayout", "build_command", "run_real_sionna_gateway"}:
-        from .sionna_gateway import GatewayLayout, build_command, run_real_sionna_gateway
-        return {"GatewayLayout": GatewayLayout, "build_command": build_command,
-                "run_real_sionna_gateway": run_real_sionna_gateway}[name]
-    if name == "gateway_state_from_manifest":
-        from .manifest_bridge import gateway_state_from_manifest
-        return gateway_state_from_manifest
+def __getattr__(name):
+    if name in __all__:
+        return getattr(_package, name)
+    if name in ["allocator", "manifest_bridge", "sionna_gateway"]:
+        return import_module("deeptelecom.agentic_gateway." + name)
     raise AttributeError(name)
