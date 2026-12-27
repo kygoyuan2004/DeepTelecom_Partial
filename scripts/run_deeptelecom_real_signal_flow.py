@@ -40,7 +40,11 @@ def _generate(out, timeout):
         [
             str(Path(exe).resolve()),
             "-batch",
-            "run_rfgpt_lte_two_waveforms(getenv('DEEPTELECOM_PAIR_DIR'))",
+            (
+                "addpath('"
+                + scripts.as_posix().replace("'", "''")
+                + "'); run_rfgpt_lte_two_waveforms(getenv('DEEPTELECOM_PAIR_DIR'))"
+            ),
         ],
         cwd=scripts,
         env=env,

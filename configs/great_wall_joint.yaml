@@ -1,0 +1,87 @@
+schema_id: deeptelecom-joint-v1
+# Great Wall task proxy scene. The wall is represented by a finite, axis-aligned
+# stone panel so the run remains reproducible without an external mesh asset.
+link:
+  scene:
+    id: outdoor
+    surfaces:
+      - name: ground
+        corners_m: [[-30, -35, 0], [120, 35, 0]]
+        material:
+          category: ground
+          relative_permittivity: 5.5
+          conductivity_s_m: 0.08
+          thickness_m: 0.2
+          source: synthetic stone-ground proxy
+      - name: wall_segment
+        corners_m: [[-20, 32, 0], [120, 32, 12]]
+        material:
+          category: stone
+          relative_permittivity: 6.0
+          conductivity_s_m: 0.04
+          thickness_m: 2.0
+          source: synthetic Great Wall stone proxy
+  solver: {backend: ris}
+  radio:
+    frequency_hz: 3500000000
+    bandwidth_hz: 20000000
+    sample_rate_hz: 20000000
+    subcarriers: 9
+    power_dbm: 30
+  transmitters:
+    - {name: BS1, position_m: [0, 0, 10], power_dbm: 30}
+    - {name: BS2, position_m: [72, -18, 15], power_dbm: 24}
+  antenna: {rows: 1, columns: 1, pattern: iso}
+  rx_antenna: {rows: 1, columns: 1, pattern: iso}
+  receivers:
+    - {name: UE1, position_m: [40, 0, 1.5], associated_tx: BS1}
+    - {name: UE2, position_m: [52, -8, 1.5], associated_tx: BS2}
+    - {name: AIR_RX, position_m: [80, 0, 50], associated_tx: BS1}
+  ris:
+    position_m: [50, 12, 35]
+    normal: [0, -1, 0]
+    rows: 16
+    columns: 16
+    spacing_m: 0.04
+    amplitude: 0.9
+    bits: 2
+    mode: focus
+  outputs: [ris, coverage]
+  weather:
+    enabled: true
+    gas_enabled: true
+    rain_enabled: true
+    fog_enabled: false
+    rain_rate_mm_h: 25
+    water_vapor_density_g_m3: 7.5
+    polarization_tilt_deg: 90
+    elevation_mode: auto
+  seed: 20261228
+air_receivers: {AIR_RX: quad}
+motion:
+  frames: 8
+  rate_hz: 78.125
+  carriers_hz: [3500000000]
+  update_every: 2
+  latency_frames: 1
+  nodes:
+    BS1: {trajectory: {kind: linear, points_m: [[0, 0, 10], [0, 0.3, 10]]}}
+    BS2: {trajectory: {kind: linear, points_m: [[72, -18, 15], [72.3, -18, 15]]}}
+    UE1: {trajectory: {kind: linear, points_m: [[40, 0, 1.5], [40.6, 0, 1.5]]}}
+    UE2: {trajectory: {kind: linear, points_m: [[52, -8, 1.5], [52.6, -8, 1.5]]}}
+  panel: {rpy_rate_rad_s: [0.0, 0.0, 0.04]}
+uav:
+  name: quad
+  trajectory: {kind: linear, points_m: [[80, 0, 50], [81.024, 0, 50]]}
+  samples: 2048
+  pitch_deg: 30
+  points_per_blade: 1
+  rotor_rpm: 1500
+radar_rate_hz: 20000
+scatter: true
+noise_dbm: -100
+symbols_per_frame: 8
+pilots: 4
+multistatic: true
+radar_panel: true
+rt: {backend: sionna, max_depth: 1, max_paths: 128, samples: 10000, device: cpu}

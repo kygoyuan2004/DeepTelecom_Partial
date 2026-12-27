@@ -133,10 +133,10 @@ def _check_layout(layout, scene_source, scene_profile):
     if scene_source is not None:
         layout = replace(layout, scene_source=Path(scene_source).expanduser().resolve(strict=True))
     scene = layout.scene_source.resolve(strict=True)
-    if scene_profile not in ("munich", "bridge"):
+    if scene_profile not in ("munich", "bridge", "great_wall"):
         raise ValueError("unknown gateway scene profile")
-    if scene_profile == "bridge" and scene.samefile(default.scene_source):
-        raise ValueError("Bridge requires an explicit local XML geometry")
+    if scene_profile in ("bridge", "great_wall") and scene.samefile(default.scene_source):
+        raise ValueError("Bridge and Great Wall require an explicit local XML geometry")
     if scene_profile == "munich" and scene != default.scene_source:
         raise ValueError("Munich requires the packaged Sionna geometry")
     return replace(default, scene_source=scene)
@@ -278,7 +278,9 @@ def add_gateway_arguments(parser, *, require_waveforms=True):
     parser.add_argument("--bandwidth-hz", type=float)
     parser.add_argument("--frequency-hz", type=float)
     parser.add_argument("--delay-limit", type=int)
-    parser.add_argument("--scene-profile", choices=["bridge", "munich"], default="munich")
+    parser.add_argument(
+        "--scene-profile", choices=["bridge", "great_wall", "munich"], default="munich"
+    )
     parser.add_argument("--scene-source", type=Path)
     parser.add_argument("--weather-config", type=Path)
     parser.add_argument("--timeout-s", type=float, default=900.0)

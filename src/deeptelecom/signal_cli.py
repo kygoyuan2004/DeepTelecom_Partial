@@ -100,20 +100,32 @@ def configure(args):
         else preset("signal_munich" if profile in ("bridge", "munich") else "signal")
     )
     local = None
-    if profile == "bridge" or c.channel.scene.id == "local":
+    if profile in ("bridge", "great_wall") or c.channel.scene.id == "local":
         if not src:
-            raise ValueError("explicit --scene-source is required for Bridge geometry")
+            raise ValueError("explicit --scene-source is required for Bridge or Great Wall geometry")
         local = inspect_xml(src)
     elif src:
         from .agentic_gateway.sionna_gateway import public_scene
 
         if profile != "munich" or src.resolve() != public_scene():
             raise ValueError("unexpected scene source")
-    if profile == "bridge":
+    if profile in ("bridge", "great_wall"):
         c.channel.scene = SceneSpec(id="local", asset_sha256=local.digest)
-        for i, (tx, rx) in enumerate(zip(c.channel.transmitters, c.channel.receivers, strict=True)):
-            tx.position_m = [0.0, 20.0 * i, 0.0]
-            rx.position_m = [100.0, 20.0 * i, 0.0]
+        if profile == "bridge":
+            tx_positions = [[0.0, 20.0 * i, 0.0] for i in range(2)]
+            rx_positions = [[100.0, 20.0 * i, 0.0] for i in range(2)]
+        else:
+            tx_positions = [[0.0, 0.0, 10.0], [72.0, -18.0, 15.0]]
+            rx_positions = [[40.0, 0.0, 1.5], [52.0, -8.0, 1.5]]
+        for tx, rx, tx_position, rx_position in zip(
+            c.channel.transmitters,
+            c.channel.receivers,
+            tx_positions,
+            rx_positions,
+            strict=True,
+        ):
+            tx.position_m = tx_position
+            rx.position_m = rx_position
         for tx, rx in zip(c.channel.transmitters, c.channel.receivers, strict=True):
             x, y, z = [b - a for a, b in zip(tx.position_m, rx.position_m, strict=True)]
             tx.orientation_rad = [math.atan2(y, x), math.atan2(-z, math.hypot(x, y)), 0.0]
@@ -172,7 +184,7 @@ def allocate_signal(
 
 def add_options(cmd):
     cmd.add_argument("--template", type=Path)
-    cmd.add_argument("--scene-profile", choices=["munich", "bridge", "outdoor"])
+    cmd.add_argument("--scene-profile", choices=["munich", "bridge", "great_wall", "outdoor"])
     cmd.add_argument("--scene-source", type=Path)
     cmd.add_argument("--waveform-a", type=Path)
     cmd.add_argument("--waveform-b", type=Path)

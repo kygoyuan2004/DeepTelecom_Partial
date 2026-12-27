@@ -134,6 +134,9 @@ def _solve_scene(sample_rate_hz: float, *, max_depth: int = 1, seed: int = 41,
     if scene_profile == "bridge":
         tx_positions = [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0]]
         rx_positions = [[100.0, 0.0, 0.0], [100.0, 20.0, 0.0]]
+    elif scene_profile == "great_wall":
+        tx_positions = [[0.0, 0.0, 10.0], [72.0, -18.0, 15.0]]
+        rx_positions = [[40.0, 0.0, 1.5], [52.0, -8.0, 1.5]]
     else:
         tx_positions = [[8.5, 21.0, 27.0], [20.0, 50.0, 20.0]]
         rx_positions = [[45.0, 90.0, 1.5], [30.0, 70.0, 1.5]]
@@ -289,7 +292,7 @@ def main() -> int:
     parser.add_argument("--scene-source", type=Path,
                         default=DEFAULT_LOCAL_SCENE if DEFAULT_LOCAL_SCENE.is_file() else None,
                         help="Sionna XML scene. Omit to use sionna.rt.scene.munich.")
-    parser.add_argument("--scene-profile", choices=("munich", "bridge"),
+    parser.add_argument("--scene-profile", choices=("munich", "bridge", "great_wall"),
                         default="bridge" if DEFAULT_LOCAL_SCENE.is_file() else "munich")
     parser.add_argument("--weather-config", type=Path,
                         help="Optional ITU-R weather JSON from generator/config")
