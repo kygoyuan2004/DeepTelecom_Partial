@@ -32,6 +32,7 @@ python tools/acceptance.py --out outputs/recheck
 |通过智能体规划、执行、核验和重放|[受管运行](docs/managed.md)|
 |启动长程 persistent 多模态研究任务|[Persistent task](docs/PERSISTENT_TASK.md)|
 |在 GPU 服务器上启动多智能体 persistent 研究|[Persistent GPU plan](docs/PERSISTENT_GPU_MULTIAGENT_PLAN.md)|
+|统一物理层任务接口和 8 小时实验|[Physical task interface](docs/PHYSICAL_TASK_INTERFACE.md)|
 |生成数据和运行基准|[数据使用](docs/data.md) · [交互示例](notebooks/)|
 
 仿真输出可用于模型对照。测量精度需要结合对应设备和场景的独立观测评估。

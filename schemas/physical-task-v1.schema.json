@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deeptelecom.local/schemas/physical-task-v1.schema.json",
+  "title": "DeepTelecom physical task contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "task_id",
+    "task_type",
+    "agent_role",
+    "input_manifest",
+    "input_sha256",
+    "receiver_id"
+  ],
+  "properties": {
+    "schema_id": {"const": "physical-task-v1"},
+    "task_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "minLength": 1},
+    "task_type": {
+      "enum": ["channel_estimation", "localization", "beamforming"]
+    },
+    "agent_role": {
+      "enum": ["channel_agent", "localization_agent", "beamforming_agent"]
+    },
+    "input_manifest": {"type": "string", "minLength": 1},
+    "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "receiver_id": {"type": "string", "minLength": 1},
+    "priority": {"type": "integer"},
+    "min_quality_db": {"type": "number"},
+    "max_latency_ms": {"type": "number", "exclusiveMinimum": 0},
+    "estimated_cost": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "exclusive": {"type": "boolean"},
+    "allow_evm_proxy": {"type": "boolean"},
+    "device": {"enum": ["cpu", "gpu"]},
+    "parent_pin": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "parameters": {"type": "object"}
+  }
+}

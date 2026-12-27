@@ -51,6 +51,7 @@ def main(argv=None):
         managed,
         official_cli,
         official_uav,
+        physical_task,
         receiver_cli,
         ris_cli,
         ris_estimation,
@@ -70,6 +71,7 @@ def main(argv=None):
     receiver_cli.register(sub)
     ris_cli.register(sub)
     ris_estimation.register(sub)
+    physical_task.register_cli(sub)
     sequence = sub.add_parser("sequence", help="Time-synchronized BS, UE and panel trajectories")
     sequence.add_argument("path", type=Path, metavar="CONFIG")
     sequence.add_argument("--plan", type=Path, required=True)
@@ -132,6 +134,10 @@ def main(argv=None):
             result = calibration.run(args)
         elif op == "estimation":
             result = ris_estimation.run(args)
+        elif op == "physical-task":
+            from . import physical_task
+
+            result = physical_task.run_cli(args)
         elif op == "receiver":
             result = receiver_cli.run(args)
         elif op == "ris":

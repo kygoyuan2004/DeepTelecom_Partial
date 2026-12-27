@@ -72,6 +72,15 @@ from .official import (
     validate_official,
     verify_official,
 )
+from .physical_task import (
+    PhysicalObservation,
+    PhysicalTaskContract,
+    PhysicalTaskResult,
+    PhysicalTaskScheduler,
+    default_contracts,
+    run_persistent_physical_experiment,
+    verify_persistent_physical_run,
+)
 from .radar import (
     generate_radar,
     load_radar,
@@ -168,6 +177,13 @@ __all__ = [
     "load_official_data",
     "verify_official",
     "compare_official",
+    "PhysicalObservation",
+    "PhysicalTaskContract",
+    "PhysicalTaskResult",
+    "PhysicalTaskScheduler",
+    "default_contracts",
+    "run_persistent_physical_experiment",
+    "verify_persistent_physical_run",
     "city_route",
     "SignalConfig",
     "IQSource",

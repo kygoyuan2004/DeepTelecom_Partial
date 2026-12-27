@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import hashlib
+import json
+
+import numpy as np
+import pytest
+
+from deeptelecom.physical_task import (
+    PhysicalTaskContract,
+    run_persistent_physical_experiment,
+    verify_persistent_physical_run,
+)
+
+
+def _fixture_manifest(folder):
+    rng = np.random.default_rng(3)
+    taps = np.array(
+        [
+            [[1 + 0.1j, 0.2 + 0.0j], [0.4 + 0.2j, 0.1 - 0.1j]],
+            [[0.8 + 0.0j, 0.1 + 0.1j], [0.5 + 0.1j, 0.2 + 0.0j]],
+        ],
+        dtype=np.complex128,
+    )
+    estimated = taps + 1e-3 * (rng.normal(size=taps.shape) + 1j * rng.normal(size=taps.shape))
+    cfr = np.fft.fftshift(np.fft.fft(taps, n=8, axis=-1), axes=-1)
+    contribution = rng.normal(size=(2, 2, 16)) + 1j * rng.normal(size=(2, 2, 16))
+    data_path = folder / "data.npz"
+    np.savez_compressed(
+        data_path,
+        taps=taps,
+        estimated_taps_sqrt_mw=estimated,
+        fir_cfr=cfr,
+        ideal_cfr=cfr,
+        contribution_sqrt_mw=contribution,
+        tx_m=np.array([[0.0, 0.0, 10.0], [20.0, 0.0, 10.0]]),
+        rx_m=np.array([[8.0, 2.0, 1.5], [14.0, -2.0, 1.5]]),
+        frequency_offset_hz=np.linspace(-1.0, 1.0, 8),
+    )
+    data_sha256 = hashlib.sha256(data_path.read_bytes()).hexdigest()
+    manifest = {
+        "schema_version": "deeptelecom-signal-channel-v0",
+        "data_sha256": data_sha256,
+        "experiment": "physical-task-test",
+        "propagation": {
+            "backend": "sionna.rt.PathSolver",
+            "live_sionna_rt": True,
+        },
+        "waveforms": {
+            "independent_mat_files": True,
+            "bs-001": {"sha256": "1" * 64, "sha256_samples": "2" * 64},
+            "bs-002": {"sha256": "3" * 64, "sha256_samples": "4" * 64},
+        },
+        "scene": {
+            "transmitters": ["bs-001", "bs-002"],
+            "receivers": ["point-001", "point-002"],
+        },
+        "metrics": {
+            "point-001": {
+                "sources": {
+                    "bs-001": {"evm_rms": 1e-3},
+                    "bs-002": {"evm_rms": 2e-3},
+                }
+            },
+            "point-002": {
+                "sources": {
+                    "bs-001": {"evm_rms": 2e-3},
+                    "bs-002": {"evm_rms": 1e-3},
+                }
+            },
+        },
+    }
+    path = folder / "manifest.json"
+    path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf8")
+    return path
+
+
+def test_physical_contract_rejects_wrong_agent_role(tmp_path):
+    with pytest.raises(ValueError):
+        PhysicalTaskContract(
+            task_id="bad",
+            task_type="localization",
+            agent_role="channel_agent",
+            input_manifest=str(tmp_path / "manifest.json"),
+            input_sha256="0" * 64,
+            receiver_id="point-001",
+        )
+
+
+def test_persistent_physical_scheduler_runs_three_task_types(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    out = tmp_path / "run"
+    schedule = run_persistent_physical_experiment(manifest, out)
+    assert schedule["rollback_verified"] is True
+    assert len(schedule["results"]) == 6
+    assert all(row["status"] == "succeeded" for row in schedule["results"])
+    verification = verify_persistent_physical_run(out)
+    assert verification["succeeded"] == 6
+    assert verification["failed"] == 0
+    assert verification["rollback_verified"] is True
+    assert (out / "channel_estimation-point-001" / "channel_estimation.npz").is_file()
+    assert (out / "localization-point-002" / "localization.npz").is_file()
+    assert (out / "beamforming-point-001" / "beamforming.npz").is_file()
