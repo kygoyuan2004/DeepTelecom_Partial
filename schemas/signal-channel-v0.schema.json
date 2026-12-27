@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deeptelecom-signal-channel-v0",
+  "title": "DeepTelecom signal/channel run manifest",
+  "type": "object",
+  "required": ["schema_version", "backend", "base_stations", "receivers", "sample_rate_hz", "links", "metrics"],
+  "properties": {
+    "schema_version": {"const": "deeptelecom-signal-channel-v0"},
+    "backend": {"type": "string"},
+    "seed": {"type": "integer"},
+    "noise_snr_db": {"type": "number"},
+    "sample_rate_hz": {"type": "number", "exclusiveMinimum": 0},
+    "base_stations": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+    "receivers": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+    "layout": {"type": "object"},
+    "links": {"type": "object", "additionalProperties": {"type": "array"}},
+    "metrics": {"type": "array", "items": {"type": "object"}},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}

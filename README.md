@@ -159,6 +159,73 @@ Four representative release PNGs and their exact paired-NPZ parameters are avail
 
 DeepTelecom is organized by a project team at the [College of Information Science and Electronic Engineering (ISEE), Zhejiang University](https://www.isee.zju.edu.cn/). This statement identifies the project organization and does not imply additional institutional endorsement beyond what is explicitly stated.
 
+## Signal/channel integration prototype
+
+The repository includes a separate CPU-only signal-level prototype under
+[`signal_channel/`](signal_channel/) and a versioned example contract at
+[`configs/signal-channel-v0.example.json`](configs/signal-channel-v0.example.json).
+It reads RFGPT/MATLAB complex waveforms, applies explicit multi-path links to
+multiple receiver points, and preserves received IQ and per-transmitter
+contributions. This is an integration slice. It does not change the frozen
+DTUAV-V1 payload or claim that the legacy UAV generator already supports
+communication waveforms, RIS, or path-resolved CIR.
+
+The companion [`agentic_gateway/`](agentic_gateway/) package contains a
+deterministic task-allocation reference for gateway/base-station cooperation.
+It consumes link-quality and resource state, returns explainable assignments,
+and records a rollback hash. It is a control-plane prototype, separate from
+the physical channel solver.
+
+For an end-to-end replay using the existing RFGPT LTE UL MATLAB artifact, see
+[`run_sionna_artifact_e2e.py`](examples/signal_channel_demo/run_sionna_artifact_e2e.py)
+and [`SIGNAL_CHANNEL_INTEGRATION.md`](docs/SIGNAL_CHANNEL_INTEGRATION.md). The
+script reports the path-level artifact, CFR, CSI compatibility branch, received
+IQ, and recovered IQ for two base stations at two receiver points.
+
+For a live local Sionna RT run, use
+[`run_real_sionna_rfgpt_e2e.py`](examples/signal_channel_demo/run_real_sionna_rfgpt_e2e.py).
+It solves the Munich scene with two transmitters and two receiver points, then
+passes the path-level CIR into `signal_channel` before recovery. The gateway
+workspace supplies Sionna RT 2.1.0 and its LLVM runtime.
+The same script accepts the local DeepTelecom XML scene through
+`--scene-source` and `--scene-profile bridge`.
+
+The reproducible main-flow entry point is
+[`run_deeptelecom_real_signal_flow.py`](scripts/run_deeptelecom_real_signal_flow.py).
+It can generate two independent MATLAB waveforms, run live Sionna RT, save the
+path-level channel and multi-point IQ artifacts, and write an
+`experiment_report.md` beside the manifest.
+
+The live runner also accepts the merged optional weather model through
+`--weather-config generator/config/weather-rain25.json`. ITU-R gas, rain, and
+fog attenuation is applied per Sionna path before CIR-to-CFR conversion and is
+recorded in the manifest. The default path remains clear-air. See
+[`WEATHER_SIONNA_INTEGRATION.md`](docs/WEATHER_SIONNA_INTEGRATION.md) for the
+weather-enabled reproduction command and validation status.
+
+```bash
+cd $DEEPTELECOM_REPO
+$DEEPTELECOM_GATEWAY_ROOT/.venv_gateway312/bin/python \
+  scripts/run_deeptelecom_real_signal_flow.py \
+  --generate-matlab --scene-profile bridge --max-depth 2 --pilot-length 256 \
+  --output $DEEPTELECOM_TMP/deeptelecom_main_signal_flow
+```
+
+For agent workers, the stable gateway wrapper is
+[`agentic_gateway/sionna_gateway.py`](agentic_gateway/sionna_gateway.py). It
+resolves the local Sionna virtual environment and XML scene, validates that the
+result is marked `live_sionna_rt=true`, and returns the manifest and recovery
+metrics as JSON.
+
+```bash
+cd $DEEPTELECOM_REPO
+$DEEPTELECOM_GATEWAY_ROOT/.venv_gateway312/bin/python \
+  -m agentic_gateway.sionna_gateway \
+  --waveform-a scripts/artifacts/rfgpt_lte_matlab_two/train/LTE_UL_000001.mat \
+  --waveform-b scripts/artifacts/rfgpt_lte_matlab_two/train/LTE_UL_000002.mat \
+  --output $DEEPTELECOM_TMP/gateway_interface_run
+```
+
 ## License
 
 The code and documentation in this GitHub repository are licensed under [Apache-2.0](LICENSE). That repository license does not assert a separate license grant for the dataset payload.

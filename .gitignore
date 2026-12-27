@@ -4,3 +4,6 @@
 /generator/src/weather/.cache/
 /generator/src/weather/runs/
 /generator/src/weather/results/
+/scripts/artifacts/
+__pycache__/
+*.py[cod]
