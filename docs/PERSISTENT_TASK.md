@@ -1,8 +1,10 @@
-# Great Wall task v2
+# Persistent multimodal research task v2
 
 ## Updated objective
 
-The Great Wall task is now a reproducible physical-layer digital-twin experiment. A finite stone-wall segment is used as a local proxy for the Great Wall geometry so that the test does not depend on an unpinned external mesh. Two base stations transmit on a shared radio clock. The signal is propagated through a Sionna specular environment and a programmable RIS, with uniform ITU weather attenuation applied to the same link. Two ground receivers and one airborne receiver observe the link, while a UAV target contributes a synchronized echo. The run records the channel paths, CIR/CFR, RIS state, weather condition, multistatic echo and receiver grids.
+The long-running persistent task is a reproducible physical-layer digital-twin experiment. A finite outdoor obstacle is used as a procedural proxy so the baseline does not depend on an unpinned external mesh. Two base stations transmit on a shared radio clock. The signal is propagated through a Sionna specular environment and a programmable RIS, with uniform ITU weather attenuation applied to the same link. Two ground receivers and one airborne receiver observe the link, while a UAV target contributes a synchronized echo. The run records the channel paths, CIR/CFR, RIS state, weather condition, multistatic echo and receiver grids.
+
+Persistent mode is intended to keep this task running across repeated weather, RIS, trajectory and waveform sweeps. Each run keeps its own immutable request hash, solver receipts and recovery metrics so an agent can resume analysis without changing an earlier result.
 
 The task has two coupled acceptance layers.
 
@@ -27,7 +29,7 @@ The two layers share the same experiment manifest and are evaluated separately. 
 
 | Gate | Required evidence |
 |---|---|
-| Geometry | `configs/great_wall_joint.yaml`, pinned request hash, finite ground and wall surfaces |
+| Geometry | `configs/persistent_multimodal_joint.yaml`, pinned request hash, finite ground and obstacle surfaces |
 | Channel | live Sionna RT receipt, valid path count, CIR and CFR arrays |
 | Weather | enabled ITU weather record with rain rate and gas settings |
 | RIS | panel commands, phase state and coverage arrays |
@@ -43,9 +45,9 @@ The run remains `physical_validation=unvalidated` until measurements or an indep
 export DRJIT_LIBLLVM_PATH=/path/to/libLLVM.dylib
 export DYLD_LIBRARY_PATH=/path/to/zstd/lib:/path/to/llvm/lib
 
-PYTHONPATH=src python -m deeptelecom joint validate configs/great_wall_joint.yaml
-PYTHONPATH=src python -m deeptelecom joint generate configs/great_wall_joint.yaml --out outputs/great_wall_joint
-PYTHONPATH=src python -m deeptelecom joint verify outputs/great_wall_joint
+PYTHONPATH=src python -m deeptelecom joint validate configs/persistent_multimodal_joint.yaml
+PYTHONPATH=src python -m deeptelecom joint generate configs/persistent_multimodal_joint.yaml --out outputs/persistent_multimodal_joint
+PYTHONPATH=src python -m deeptelecom joint verify outputs/persistent_multimodal_joint
 ```
 
 The independent MATLAB waveform layer is run with `scripts/run_deeptelecom_real_signal_flow.py --generate-matlab` after setting `DEEPTELECOM_RFGPT_ROOT` and `DEEPTELECOM_MATLAB`. Its output is the second stage of the task report.

@@ -100,16 +100,16 @@ def configure(args):
         else preset("signal_munich" if profile in ("bridge", "munich") else "signal")
     )
     local = None
-    if profile in ("bridge", "great_wall") or c.channel.scene.id == "local":
+    if profile in ("bridge", "persistent") or c.channel.scene.id == "local":
         if not src:
-            raise ValueError("explicit --scene-source is required for Bridge or Great Wall geometry")
+            raise ValueError("explicit --scene-source is required for Bridge or persistent geometry")
         local = inspect_xml(src)
     elif src:
         from .agentic_gateway.sionna_gateway import public_scene
 
         if profile != "munich" or src.resolve() != public_scene():
             raise ValueError("unexpected scene source")
-    if profile in ("bridge", "great_wall"):
+    if profile in ("bridge", "persistent"):
         c.channel.scene = SceneSpec(id="local", asset_sha256=local.digest)
         if profile == "bridge":
             tx_positions = [[0.0, 20.0 * i, 0.0] for i in range(2)]
@@ -184,7 +184,7 @@ def allocate_signal(
 
 def add_options(cmd):
     cmd.add_argument("--template", type=Path)
-    cmd.add_argument("--scene-profile", choices=["munich", "bridge", "great_wall", "outdoor"])
+    cmd.add_argument("--scene-profile", choices=["munich", "bridge", "persistent", "outdoor"])
     cmd.add_argument("--scene-source", type=Path)
     cmd.add_argument("--waveform-a", type=Path)
     cmd.add_argument("--waveform-b", type=Path)
