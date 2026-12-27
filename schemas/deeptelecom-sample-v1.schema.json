@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:sample:v1",
+  "type": "object",
+  "required": [
+    "schema_id",
+    "source",
+    "resolved_config",
+    "tensors",
+    "preview",
+    "model"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-sample-v1"
+    },
+    "source": {
+      "const": "simulation"
+    },
+    "resolved_config": {
+      "$ref": "urn:deeptelecom:config:v1"
+    },
+    "tensors": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dtype",
+          "shape"
+        ],
+        "properties": {
+          "dtype": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shape": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "required": [
+        "summary",
+        "charts",
+        "title"
+      ]
+    },
+    "model": {
+      "type": "string"
+    }
+  }
+}

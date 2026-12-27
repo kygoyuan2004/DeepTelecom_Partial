@@ -9,9 +9,6 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
-    defaults:
-      run:
-        working-directory: DeepTelecom-0.3.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

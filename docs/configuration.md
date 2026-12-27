@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [参数表](parameters.md) · [配置示例](../configs/) · [校验规则](../schemas/)
 
-所有 `*.schema.json` 文件使用 JSON Schema Draft 2020-12，并提供稳定的 `$id`。跨文件引用（例如 `sample-v1` 对 `config-v1` 的引用）应将 `schemas/` 目录注册到校验器的 URI resolver。`schemas/generate.json` 是给网页导出的包装文件，其真正 schema 位于 `schema` 字段。
+所有 `*.schema.json` 文件使用 JSON Schema Draft 2020-12，并提供稳定的 `$id`。跨文件引用（例如 `deeptelecom-sample-v1` 对 `config-v1` 的引用）应将 `schemas/` 目录注册到校验器的 URI resolver。平台 bundle 元数据使用 [`deeptelecom-sample-v1.schema.json`](../schemas/deeptelecom-sample-v1.schema.json)，上游 UAV 数据集 sidecar 保留在 [`sample-v1.schema.json`](../schemas/sample-v1.schema.json)。`schemas/generate.json` 是给网页导出的包装文件，其真正 schema 位于 `schema` 字段。
 
 从最接近的模板开始。改动配置前复制到新文件，保留原模板便于比较。
 
