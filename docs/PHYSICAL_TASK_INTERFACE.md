@@ -62,6 +62,16 @@ python scripts/run_physical_task_persistent.py \
 The controller is a local research process.  It does not dispatch hardware
 commands, modify an existing result directory, or create an external scheduler.
 
+After the controller finishes, create a compact report with
+
+```bash
+python scripts/summarize_physical_task_persistent.py \
+  /path/to/runs/physical-task-8h
+```
+
+This writes `summary.json`, `summary.csv`, and `summary.md` alongside the
+cycle directories.
+
 ## Contract example
 
 ```json
