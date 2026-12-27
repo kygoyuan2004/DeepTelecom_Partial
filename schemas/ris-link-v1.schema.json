@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:ris-link-v1",
+  "additionalProperties": false,
+  "description": "Effective gain in one reference chain. The slope is constrained to nonnegative attenuation.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-ris-link-v1",
+      "default": "deeptelecom-ris-link-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "instrument_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Instrument Sha256",
+      "type": "string"
+    },
+    "observation_sha256": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observation Sha256"
+    },
+    "training_median_db": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Training Median Db"
+    },
+    "source_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Source Id",
+      "type": "string"
+    },
+    "group_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Group Ids",
+      "type": "array"
+    },
+    "nominal_gain_db": {
+      "title": "Nominal Gain Db",
+      "type": "number"
+    },
+    "bias_db": {
+      "title": "Bias Db",
+      "type": "number"
+    },
+    "pointing_db_per_deg2": {
+      "maximum": 0.12,
+      "minimum": 0,
+      "title": "Pointing Db Per Deg2",
+      "type": "number"
+    },
+    "max_angle_sq_deg2": {
+      "minimum": 0,
+      "title": "Max Angle Sq Deg2",
+      "type": "number"
+    },
+    "background_db": {
+      "anyOf": [
+        {
+          "maximum": 0,
+          "minimum": -300,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Background Db"
+    },
+    "sensitivity": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Sensitivity",
+      "type": "number"
+    },
+    "site_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Site Sha256"
+    },
+    "command_family": {
+      "anyOf": [
+        {
+          "enum": [
+            "passive_zero",
+            "programmed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Command Family"
+    },
+    "min_signal_db": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Signal Db"
+    },
+    "max_signal_db": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Signal Db"
+    }
+  },
+  "required": [
+    "instrument_sha256",
+    "source_id",
+    "group_ids",
+    "nominal_gain_db",
+    "bias_db",
+    "pointing_db_per_deg2",
+    "max_angle_sq_deg2"
+  ],
+  "title": "LinkCalibration",
+  "type": "object"
+}

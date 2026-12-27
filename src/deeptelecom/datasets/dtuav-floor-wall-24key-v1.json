@@ -1,0 +1,253 @@
+{
+  "tensor_schema_id": "dtuav-floor-wall-24key-v1",
+  "dataset_version": "v1.0.0",
+  "scene": "floor_wall",
+  "coordinate_frame": "Scene-local right-handed Cartesian x,y,z with z up; no global reference supplied.",
+  "time_origin": "Local snapshot 0, t=i/sampling_rate_hz. No cross-sample clock.",
+  "complex": "Native little-endian NumPy complex, <c8 = 2 x float32, <c16 = 2 x float64.",
+  "unicode": "NumPy <U with variable code point count, never pickled",
+  "assumptions": "Moving point scatterers. Monostatic return with reciprocal one-way channel. Simulated.",
+  "dimensions": {
+    "t": 2048,
+    "q": 2048,
+    "f": 512,
+    "w": 167,
+    "xyz": 3
+  },
+  "geometry": {
+    "single_blade_v0": {
+      "p": 1,
+      "r": 1,
+      "b": 1
+    },
+    "level_v0": {
+      "p": 25,
+      "r": 4,
+      "b": 2
+    },
+    "pitch30_v10": {
+      "p": 25,
+      "r": 4,
+      "b": 2
+    },
+    "pitch45_v10": {
+      "p": 25,
+      "r": 4,
+      "b": 2
+    }
+  },
+  "additional_keys": false,
+  "missing_by_design": [
+    "body_positions",
+    "body_velocities",
+    "uav_positions_m",
+    "uav_velocities_m_s",
+    "uav_speeds_m_s",
+    "uav_ids",
+    "etoile_control_points_m",
+    "etoile_path_distance_m"
+  ],
+  "arrays": {
+    "signal_clean": {
+      "dtype": "<c16",
+      "axes": [
+        "t"
+      ],
+      "unit": "relative amplitude",
+      "meaning": "Complex coherent monostatic echo"
+    },
+    "signal_noisy": {
+      "dtype": "<c16",
+      "axes": [
+        "t"
+      ],
+      "unit": "relative amplitude",
+      "meaning": "Echo after additive noise"
+    },
+    "csi_one_way": {
+      "dtype": "<c16",
+      "axes": [
+        "t",
+        "p"
+      ],
+      "unit": "complex gain",
+      "meaning": "One-way BS to scatterer, coherent path sum"
+    },
+    "return_per_scatterer": {
+      "dtype": "<c16",
+      "axes": [
+        "t",
+        "p"
+      ],
+      "unit": "relative amplitude",
+      "meaning": "Weighted one-way channel squared, not magnitude squared"
+    },
+    "S_complex": {
+      "dtype": "<c8",
+      "axes": [
+        "f",
+        "w"
+      ],
+      "unit": "relative amplitude",
+      "meaning": "Two-sided STFT of noisy echo, FFT-shifted"
+    },
+    "S_dB": {
+      "dtype": "<f4",
+      "axes": [
+        "f",
+        "w"
+      ],
+      "unit": "dB",
+      "meaning": "Magnitude relative to the maximum of the sample STFT"
+    },
+    "f_axis": {
+      "dtype": "<f4",
+      "axes": [
+        "f"
+      ],
+      "unit": "Hz",
+      "meaning": "Doppler bins, negative to positive"
+    },
+    "t_axis": {
+      "dtype": "<f4",
+      "axes": [
+        "w"
+      ],
+      "unit": "s",
+      "meaning": "STFT window centre relative to sample start"
+    },
+    "positions": {
+      "dtype": "<f4",
+      "axes": [
+        "t",
+        "p",
+        "xyz"
+      ],
+      "unit": "m",
+      "meaning": "Scatterer position"
+    },
+    "velocities": {
+      "dtype": "<f4",
+      "axes": [
+        "t",
+        "p",
+        "xyz"
+      ],
+      "unit": "m/s",
+      "meaning": "Scatterer velocity"
+    },
+    "rotor_centers": {
+      "dtype": "<f4",
+      "axes": [
+        "t",
+        "r",
+        "xyz"
+      ],
+      "unit": "m",
+      "meaning": "Rotor centres"
+    },
+    "monostatic_freq_theory": {
+      "dtype": "<f4",
+      "axes": [
+        "t",
+        "p"
+      ],
+      "unit": "Hz",
+      "meaning": "Theoretical radial round-trip Doppler"
+    },
+    "weights": {
+      "dtype": "<f4",
+      "axes": [
+        "p"
+      ],
+      "unit": "1",
+      "meaning": "Real scattering weights"
+    },
+    "radii": {
+      "dtype": "<f4",
+      "axes": [
+        "p"
+      ],
+      "unit": "m",
+      "meaning": "Radial distance from rotor axis"
+    },
+    "scatterer_type_codes": {
+      "dtype": "<i4",
+      "axes": [
+        "p"
+      ],
+      "unit": "code",
+      "meaning": "Body 0, blade 1"
+    },
+    "rotor_ids": {
+      "dtype": "<i4",
+      "axes": [
+        "p"
+      ],
+      "unit": "index",
+      "meaning": "Rotor index, body sentinel -1"
+    },
+    "blade_phase_offsets": {
+      "dtype": "<f4",
+      "axes": [
+        "r",
+        "b"
+      ],
+      "unit": "rad",
+      "meaning": "Initial angular perturbation per blade"
+    },
+    "path_counts": {
+      "dtype": "<i4",
+      "axes": [
+        "t",
+        "p"
+      ],
+      "unit": "count",
+      "meaning": "Valid paths per moving probe"
+    },
+    "rt_solved_indices": {
+      "dtype": "<i4",
+      "axes": [
+        "q"
+      ],
+      "unit": "index",
+      "meaning": "Zero-based RT snapshot indices"
+    },
+    "rt_csi_one_way_solved": {
+      "dtype": "<c16",
+      "axes": [
+        "q",
+        "p"
+      ],
+      "unit": "complex gain",
+      "meaning": "Solved one-way channels before resampling"
+    },
+    "rt_path_counts_solved": {
+      "dtype": "<i4",
+      "axes": [
+        "q",
+        "p"
+      ],
+      "unit": "count",
+      "meaning": "Solved path counts"
+    },
+    "metadata_json": {
+      "dtype": "unicode",
+      "axes": [],
+      "unit": "JSON",
+      "meaning": "Per-sample generator parameters and provenance"
+    },
+    "labels_json": {
+      "dtype": "unicode",
+      "axes": [],
+      "unit": "JSON",
+      "meaning": "Scatterer labels in array order"
+    },
+    "scene_source": {
+      "dtype": "unicode",
+      "axes": [],
+      "unit": "string",
+      "meaning": "Generator source identifier only, never executed"
+    }
+  }
+}

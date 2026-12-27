@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deeptelecom"
+version = "0.3.0"
+description = "Traceable radio channel, UAV echo and passive panel simulation"
+requires-python = ">=3.11"
+license-files = ["LICENSE", "THIRD_PARTY.md", "src/deeptelecom/weather/LICENSE.Apache-2.0.txt"]
+dependencies = [
+  "numpy>=2,<3",
+  "pydantic>=2.11,<3",
+  "pyyaml>=6,<7",
+  "scipy>=1.14,<2",
+]
+
+[project.optional-dependencies]
+rt = ["sionna-rt==2.2.1", "drjit==1.5.0", "mitsuba==3.9.1"]
+dev = ["pytest>=8", "ruff", "build", "jsonschema", "nbclient", "ipykernel", "playwright"]
+
+[project.scripts]
+deeptelecom = "deeptelecom.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+deeptelecom = [
+  "presets/**/*.yaml",
+  "datasets/*.json",
+  "weather/LICENSE.Apache-2.0.txt",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

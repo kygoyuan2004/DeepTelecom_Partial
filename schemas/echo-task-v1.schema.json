@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:echo-task-v1",
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-forecast-v1",
+      "default": "deeptelecom-forecast-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "history": {
+      "default": 123,
+      "maximum": 2043,
+      "minimum": 24,
+      "title": "History",
+      "type": "integer"
+    },
+    "snr_db": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": -10.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": 20.0,
+      "title": "Snr Db"
+    },
+    "include_clean": {
+      "default": true,
+      "title": "Include Clean",
+      "type": "boolean"
+    }
+  },
+  "title": "EchoTask",
+  "type": "object"
+}

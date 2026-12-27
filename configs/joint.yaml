@@ -1,0 +1,31 @@
+schema_id: deeptelecom-joint-v1
+link:
+  scene: {id: outdoor}
+  solver: {backend: ris}
+  radio: {frequency_hz: 3500000000, bandwidth_hz: 20000000, sample_rate_hz: 20000000, subcarriers: 9, power_dbm: 30}
+  transmitters:
+    - {name: BS, position_m: [0, 0, 10]}
+  receivers:
+    - {name: UE, position_m: [40, 0, 1.5], associated_tx: BS}
+  ris:
+    position_m: [20, 10, 6]
+    normal: [0, -1, 0]
+    rows: 8
+    columns: 8
+    spacing_m: 0.004
+    amplitude: 0.9
+    bits: 2
+    mode: focus
+  outputs: [ris, coverage]
+  seed: 42
+motion: {frames: 8, rate_hz: 78.125}
+uav:
+  name: quad
+  trajectory: {kind: linear, points_m: [[80, 0, 50], [81.024, 0, 50]]}
+  samples: 2048
+  pitch_deg: 30
+  rotor_rpm: 1500
+radar_rate_hz: 20000
+scatter: true
+noise_dbm: -100
+symbols_per_frame: 4

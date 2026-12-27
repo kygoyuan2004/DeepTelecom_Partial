@@ -1,0 +1,24 @@
+schema_id: deeptelecom-signal-v1
+channel:
+  scene: {id: munich}
+  radio: {frequency_hz: 3500000000, bandwidth_hz: 3000000, sample_rate_hz: 3840000, power_dbm: 0, subcarriers: 9}
+  transmitters:
+    - {name: bs-001, position_m: [8.5, 21, 27], orientation_rad: [1.0842300953043191, 0.3157459844681356, 0.0]}
+    - {name: bs-002, position_m: [20, 50, 20], orientation_rad: [1.1071487177940904, 0.6911938437687478, 0.0]}
+  receivers:
+    - {name: point-001, position_m: [45, 90, 1.5]}
+    - {name: point-002, position_m: [30, 70, 1.5]}
+  antenna: {pattern: dipole, polarization: V}
+  solver: {backend: sionna, device: cpu, samples: 500000, max_paths: 500000, max_depth: 2, deterministic: true}
+  propagation: {los: true, specular: true}
+  weather: {enabled: false}
+  outputs: [paths, cir, cfr, power]
+  seed: 41
+payload_samples: 256
+pilot_length: 256
+pilot_seed: 91
+waveform_seed: 42
+noise_seed: 20261227
+noise_std: 1.0e-7
+delay_limit: 32
+kernel: sinc

@@ -1,0 +1,7 @@
+schema_id: deeptelecom-city-analysis-v1
+subcarriers: 9
+scenarios:
+  clear: {enabled: true, elevation_mode: auto, polarization_tilt_deg: 90}
+  rain25: {enabled: true, rain_rate_mm_h: 25, elevation_mode: auto, polarization_tilt_deg: 90}
+  rain50: {enabled: true, rain_rate_mm_h: 50, elevation_mode: auto, polarization_tilt_deg: 90}
+  fog: {enabled: true, liquid_water_density_g_m3: 0.5, elevation_mode: auto, polarization_tilt_deg: 90}

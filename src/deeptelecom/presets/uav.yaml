@@ -1,0 +1,23 @@
+scene: {id: outdoor}
+solver: {backend: point}
+radio:
+  frequency_hz: 28000000000
+  sample_rate_hz: 20000
+  power_dbm: 30
+transmitters:
+  - {name: west, position_m: [0, 0, 10]}
+  - {name: north, position_m: [80, 100, 18]}
+uav:
+  samples: 2048
+  trajectory:
+    kind: linear
+    points_m: [[80, 0, 50], [81.024, 0, 50]]
+  pitch_deg: 30
+  rotor_rpm: 1500
+weather:
+  enabled: true
+  rain_rate_mm_h: 25
+  polarization_tilt_deg: 90
+  elevation_mode: auto
+seed: 42
+outputs: [echo, stft, trajectory]

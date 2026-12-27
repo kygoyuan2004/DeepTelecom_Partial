@@ -1,0 +1,40 @@
+schema_id: deeptelecom-joint-v1
+link:
+  scene: {id: etoile}
+  solver: {backend: ris}
+  radio: {frequency_hz: 28000000000, bandwidth_hz: 100000000, sample_rate_hz: 100000000, subcarriers: 9}
+  transmitters:
+    - {name: bs1, position_m: [78.9, 32, 29], power_dbm: 44}
+    - {name: bs2, position_m: [90, -62, 8], power_dbm: 30}
+  receivers:
+    - {name: street, position_m: [123, -59, 1.5], associated_tx: bs2}
+    - {name: air, position_m: [123, -56, 55], associated_tx: bs1}
+  ris:
+    position_m: [127, -82, 24]
+    normal: [-1, 0, 0]
+    target_tx: bs1
+    target_rx: street
+    rows: 8
+    columns: 8
+    spacing_m: 0.005
+    amplitude: 0.9
+    bits: 2
+    mode: focus
+  outputs: [ris, coverage]
+  seed: 42
+air_receivers: {air: quad}
+motion: {frames: 4, rate_hz: 39.0625, control: optimal}
+uav:
+  name: quad
+  trajectory: {kind: linear, points_m: [[123, -56, 55], [123, -57.024, 55]]}
+  samples: 2048
+  rotor_rpm: 1500
+  pitch_deg: 30
+  points_per_blade: 1
+radar_rate_hz: 20000
+scatter: true
+noise_dbm: -100
+symbols_per_frame: 8
+pilots: 2
+multistatic: true
+rt: {backend: sionna, max_depth: 1, max_paths: 4096, samples: 30000, device: cpu}

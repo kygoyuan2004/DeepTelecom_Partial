@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:calibration-campaign-v1",
+  "$defs": {
+    "CityReference": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Metadata Sha256",
+          "type": "string"
+        },
+        "channels_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Channels Sha256",
+          "type": "string"
+        },
+        "scene": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Scene",
+          "type": "string"
+        },
+        "station": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Station",
+          "type": "string"
+        },
+        "station_power_dbm": {
+          "title": "Station Power Dbm",
+          "type": "number"
+        },
+        "carrier_hz": {
+          "exclusiveMinimum": 0,
+          "title": "Carrier Hz",
+          "type": "number"
+        },
+        "power_basis": {
+          "enum": [
+            "incoherent_mean",
+            "coherent_full_power"
+          ],
+          "title": "Power Basis",
+          "type": "string"
+        },
+        "tx_port": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tx Port"
+        },
+        "rx_port": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rx Port"
+        },
+        "offset_hz": {
+          "default": 0.0,
+          "title": "Offset Hz",
+          "type": "number"
+        },
+        "weather_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather Sha256"
+        },
+        "weather_data_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather Data Sha256"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        }
+      },
+      "required": [
+        "metadata_sha256",
+        "channels_sha256",
+        "scene",
+        "station",
+        "station_power_dbm",
+        "carrier_hz",
+        "power_basis"
+      ],
+      "title": "CityReference",
+      "type": "object"
+    },
+    "JointReference": {
+      "additionalProperties": false,
+      "properties": {
+        "request_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Request Sha256",
+          "type": "string"
+        },
+        "data_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Data Sha256",
+          "type": "string"
+        },
+        "carrier_hz": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000000000.0,
+          "title": "Carrier Hz",
+          "type": "number"
+        },
+        "offset_hz": {
+          "title": "Offset Hz",
+          "type": "number"
+        },
+        "tx": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Tx",
+          "type": "integer"
+        },
+        "rx": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Rx",
+          "type": "integer"
+        },
+        "tx_port": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Tx Port",
+          "type": "integer"
+        },
+        "rx_port": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Rx Port",
+          "type": "integer"
+        },
+        "power_basis": {
+          "default": "full_power",
+          "enum": [
+            "full_power",
+            "per_stream"
+          ],
+          "title": "Power Basis",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_sha256",
+        "data_sha256",
+        "carrier_hz",
+        "offset_hz",
+        "tx",
+        "rx",
+        "tx_port",
+        "rx_port"
+      ],
+      "title": "JointReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$",
+      "title": "Name",
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "synthetic",
+        "measured"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "frequency_hz": {
+      "exclusiveMinimum": 0,
+      "maximum": 10000000000000.0,
+      "title": "Frequency Hz",
+      "type": "number"
+    },
+    "joint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JointReference"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "city": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CityReference"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "name",
+    "source",
+    "frequency_hz"
+  ],
+  "title": "Campaign",
+  "type": "object"
+}

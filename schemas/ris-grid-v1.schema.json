@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:ris-grid-v1",
+  "additionalProperties": false,
+  "properties": {
+    "x_m": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "X M",
+      "type": "array"
+    },
+    "y_m": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Y M",
+      "type": "array"
+    },
+    "z_m": {
+      "exclusiveMinimum": 0,
+      "maximum": 100000,
+      "title": "Z M",
+      "type": "number"
+    },
+    "columns": {
+      "default": 81,
+      "maximum": 1024,
+      "minimum": 2,
+      "title": "Columns",
+      "type": "integer"
+    },
+    "rows": {
+      "default": 61,
+      "maximum": 1024,
+      "minimum": 2,
+      "title": "Rows",
+      "type": "integer"
+    },
+    "threshold_dbm": {
+      "default": -80,
+      "maximum": 70,
+      "minimum": -300,
+      "title": "Threshold Dbm",
+      "type": "number"
+    }
+  },
+  "required": [
+    "x_m",
+    "y_m",
+    "z_m"
+  ],
+  "title": "CoverageGrid",
+  "type": "object"
+}

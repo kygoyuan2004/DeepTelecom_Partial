@@ -1,0 +1,20 @@
+updated: '2026-12-27'
+default: Apache-2.0_for_original_code_with_third_party_boundaries
+records:
+  - {asset: Partial signal and gateway modules, holder: upstream contributors, license: Apache-2.0, evidence: registry/signal_sources.json, scope: code only}
+  - {asset: original platform, holder: DeepTelecom project, evidence: LICENSE, license: Apache-2.0, redistribute: true}
+  - {asset: Partial generator weather and motion portions, holder: upstream contributors, evidence: registry/weather_sources.json, license: Apache-2.0, requirements: preserve notices and changes, scope: code only}
+  - {asset: Agent worktree, holder: DeepTelecom project, license: Apache-2.0, evidence: LICENSE, redistribute: true, scope: independent workflow implementation}
+  - {asset: Bridge and Atlas software, holder: upstream contributors, license: GPL family, scope: independent adapters only, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: DTUAV TAR and derivatives, holder: contact dataset publisher, license: null, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: urban meshes textures and maps, holder: separate upstream terms, license: null, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: campus geometry and material map, holder: unconfirmed, license: null, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: ITU fixtures and material tables, holder: ITU and upstream, scope: reference numbers and computed values, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: paper camera images and path-loss maps, holder: author confirmation needed, license: null, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: simulated images and screenshots, holder: pending review, scope: local evidence only, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: CUDA OptiX and LLVM runtimes, holder: respective distributors, scope: local dependency installation, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: LIVE-RIS VNA and motion, holder: Müller et al., scope: offline non-commercial validation only, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: Zenodo 7674708 voltage response, holder: Fara et al., license: CC-BY-4.0, scope: evaluator input only, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: Zenodo 18714621 BRISC v1, holder: Piana et al., license: CC-BY-4.0, scope: local CSI evaluation and offline selection, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: Zenodo 17104647 patterns v1, holder: Lenarska et al., license: CC-BY-4.0, scope: held-out line power and pattern selection, redistribute: false, evidence: THIRD_PARTY.md}
+  - {asset: OSF T9EDP measurements, scope: local evaluation only, redistribute: false, evidence: THIRD_PARTY.md}

@@ -1,0 +1,7 @@
+schema_id: deeptelecom-city-map-v1
+thermal_temperature_k: 290
+noise_figure_db: 7
+min_power_dbm: -90
+min_sinr_db: 0
+disabled: []
+power_dbm: {}

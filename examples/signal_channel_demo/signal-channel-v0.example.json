@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deeptelecom-signal-channel-v0",
+  "schema_version": "deeptelecom-signal-channel-v0",
+  "scene": {
+    "id": "etoile",
+    "source": "sionna.rt.scene.etoile",
+    "material_version": "unversioned-legacy-scene"
+  },
+  "carrier": {
+    "frequency_hz": 28000000000.0,
+    "bandwidth_hz": 20000000.0,
+    "sample_rate_hz": 100000000.0
+  },
+  "nodes": {
+    "tx": [
+      {
+        "id": "bs-001",
+        "position_m": [
+          0.0,
+          0.0,
+          10.0
+        ],
+        "waveform_id": "rfgpt-001"
+      },
+      {
+        "id": "bs-002",
+        "position_m": [
+          40.0,
+          0.0,
+          10.0
+        ],
+        "waveform_id": "rfgpt-002"
+      }
+    ],
+    "rx": [
+      {
+        "id": "point-001",
+        "position_m": [
+          10.0,
+          5.0,
+          1.5
+        ]
+      },
+      {
+        "id": "point-002",
+        "position_m": [
+          25.0,
+          5.0,
+          1.5
+        ]
+      }
+    ],
+    "uav": []
+  },
+  "propagation": {
+    "backend": "numpy_tdl_smoke",
+    "solver": "sionna.rt.PathSolver",
+    "max_depth": 2,
+    "los": true,
+    "specular_reflection": true,
+    "diffuse_reflection": false,
+    "diffraction": false,
+    "refraction": false,
+    "weather": {
+      "model": "none",
+      "id": "weather-v0"
+    }
+  },
+  "waveform": {
+    "source": "RFGPT MATLAB_WaveGen or measured IQ adapter",
+    "format": "mat|npz|npy|csv|int16_iq_bin",
+    "sample_rate_must_be_explicit": true,
+    "preserve_raw_iq_hash": true
+  },
+  "receiver": {
+    "separation": "orthogonal_pilot_ls",
+    "pilot_length": 128,
+    "guard_samples": 16,
+    "max_delay_samples": 16,
+    "channel_estimation": "ridge_least_squares",
+    "equalizer": "regularized_frequency_domain_zf"
+  },
+  "outputs": {
+    "tx_iq": true,
+    "channel_taps": true,
+    "rx_iq": true,
+    "per_tx_contribution": true,
+    "recovered_iq": true,
+    "spectrogram": false,
+    "manifest": true
+  },
+  "backend": "numpy_tdl_smoke",
+  "base_stations": [
+    "bs-001",
+    "bs-002"
+  ],
+  "receivers": [
+    "point-001",
+    "point-002"
+  ],
+  "sample_rate_hz": 100000000.0,
+  "links": {
+    "point-001": [
+      "bs-001",
+      "bs-002"
+    ],
+    "point-002": [
+      "bs-001",
+      "bs-002"
+    ]
+  },
+  "metrics": [
+    {
+      "name": "sample_rate_hz",
+      "value": 100000000.0,
+      "unit": "Hz"
+    },
+    {
+      "name": "carrier_frequency_hz",
+      "value": 28000000000.0,
+      "unit": "Hz"
+    }
+  ]
+}

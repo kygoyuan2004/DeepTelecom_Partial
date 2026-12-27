@@ -1,0 +1,21 @@
+scene: {id: outdoor}
+solver: {backend: ris}
+radio: {frequency_hz: 3500000000, subcarriers: 1, power_dbm: 20}
+transmitters:
+  - {name: BS, position_m: [-2, -4, 2]}
+receivers:
+  - {name: main, position_m: [60, -80, 2]}
+  - {name: other, position_m: [-60, -80, 2]}
+propagation: {los: false}
+ris:
+  position_m: [0, 0, 2]
+  normal: [0, -1, 0]
+  rows: 12
+  columns: 16
+  spacing_m: 0.04
+  row_spacing_m: 0.03
+  mode: steer
+  direction: [0.6, -0.8, 0]
+  cut_half_span_m: 10
+  bits: 3
+outputs: [ris, coverage]

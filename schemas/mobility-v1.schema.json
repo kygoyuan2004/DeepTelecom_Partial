@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:mobility-v1",
+  "$defs": {
+    "Motion": {
+      "additionalProperties": false,
+      "properties": {
+        "trajectory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trajectory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rpy_rad": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Rpy Rad",
+          "type": "array"
+        },
+        "rpy_rate_rad_s": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Rpy Rate Rad S",
+          "type": "array"
+        }
+      },
+      "title": "Motion",
+      "type": "object"
+    },
+    "Trajectory": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "hover",
+            "linear",
+            "bezier",
+            "waypoint"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "points_m": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 4096,
+          "minItems": 1,
+          "title": "Points M",
+          "type": "array"
+        },
+        "times_s": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4096,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Times S"
+        },
+        "max_speed_m_s": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 150,
+          "title": "Max Speed M S",
+          "type": "number"
+        },
+        "interpolation": {
+          "default": "linear",
+          "description": "Waypoint only. Smooth uses a cubic with zero velocity at every knot.",
+          "enum": [
+            "linear",
+            "smooth"
+          ],
+          "title": "Interpolation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "points_m"
+      ],
+      "title": "Trajectory",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-mobility-v1",
+      "default": "deeptelecom-mobility-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "frames": {
+      "maximum": 256,
+      "minimum": 1,
+      "title": "Frames",
+      "type": "integer"
+    },
+    "rate_hz": {
+      "exclusiveMinimum": 0,
+      "maximum": 1000000.0,
+      "title": "Rate Hz",
+      "type": "number"
+    },
+    "carriers_hz": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Carriers Hz"
+    },
+    "nodes": {
+      "default": {},
+      "maxProperties": 272,
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+          "$ref": "#/$defs/Motion"
+        }
+      },
+      "title": "Nodes",
+      "type": "object"
+    },
+    "panel": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Motion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "control": {
+      "default": "configured",
+      "enum": [
+        "configured",
+        "optimal",
+        "band_power"
+      ],
+      "title": "Control",
+      "type": "string"
+    },
+    "update_every": {
+      "default": 1,
+      "maximum": 256,
+      "minimum": 1,
+      "title": "Update Every",
+      "type": "integer"
+    },
+    "latency_frames": {
+      "default": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Latency Frames",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "frames",
+    "rate_hz"
+  ],
+  "title": "MobilityPlan",
+  "type": "object"
+}

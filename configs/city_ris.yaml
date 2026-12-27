@@ -1,0 +1,19 @@
+schema_id: deeptelecom-city-ris-v1
+scenario: raw
+control: optimal
+update_every: 1
+latency_frames: 0
+aperture_factor: 1
+ris:
+  position_m: [160, -90, 46]
+  normal: [0, 0, -1]
+  target_tx: bs1
+  target_rx: UE
+  target_tx_port: 0
+  target_rx_port: 0
+  rows: 16
+  columns: 16
+  spacing_m: 0.005
+  amplitude: 0.9
+  bits: 2
+  mode: focus

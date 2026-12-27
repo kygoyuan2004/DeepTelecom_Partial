@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:city-map-v1",
+  "additionalProperties": false,
+  "description": "Full-reuse link budget for one verified, unweathered Sionna radio map.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-city-map-v1",
+      "default": "deeptelecom-city-map-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "thermal_temperature_k": {
+      "default": 290.0,
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Thermal Temperature K",
+      "type": "number"
+    },
+    "noise_figure_db": {
+      "default": 0.0,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Noise Figure Db",
+      "type": "number"
+    },
+    "min_power_dbm": {
+      "default": -90,
+      "maximum": 100,
+      "minimum": -300,
+      "title": "Min Power Dbm",
+      "type": "number"
+    },
+    "min_sinr_db": {
+      "default": 0.0,
+      "maximum": 200,
+      "minimum": -200,
+      "title": "Min Sinr Db",
+      "type": "number"
+    },
+    "disabled": {
+      "items": {
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+        "type": "string"
+      },
+      "maxItems": 15,
+      "title": "Disabled",
+      "type": "array"
+    },
+    "power_dbm": {
+      "maxProperties": 16,
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+          "maximum": 70,
+          "minimum": -100,
+          "type": "number"
+        }
+      },
+      "title": "Power Dbm",
+      "type": "object"
+    }
+  },
+  "title": "CityMapAnalysis",
+  "type": "object"
+}

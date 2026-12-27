@@ -1,0 +1,429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:calibration-power-v1",
+  "$defs": {
+    "Campaign": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "synthetic",
+            "measured"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "frequency_hz": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000000000.0,
+          "title": "Frequency Hz",
+          "type": "number"
+        },
+        "joint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JointReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "city": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CityReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "source",
+        "frequency_hz"
+      ],
+      "title": "Campaign",
+      "type": "object"
+    },
+    "CityReference": {
+      "additionalProperties": false,
+      "properties": {
+        "metadata_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Metadata Sha256",
+          "type": "string"
+        },
+        "channels_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Channels Sha256",
+          "type": "string"
+        },
+        "scene": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Scene",
+          "type": "string"
+        },
+        "station": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Station",
+          "type": "string"
+        },
+        "station_power_dbm": {
+          "title": "Station Power Dbm",
+          "type": "number"
+        },
+        "carrier_hz": {
+          "exclusiveMinimum": 0,
+          "title": "Carrier Hz",
+          "type": "number"
+        },
+        "power_basis": {
+          "enum": [
+            "incoherent_mean",
+            "coherent_full_power"
+          ],
+          "title": "Power Basis",
+          "type": "string"
+        },
+        "tx_port": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tx Port"
+        },
+        "rx_port": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rx Port"
+        },
+        "offset_hz": {
+          "default": 0.0,
+          "title": "Offset Hz",
+          "type": "number"
+        },
+        "weather_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather Sha256"
+        },
+        "weather_data_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather Data Sha256"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        }
+      },
+      "required": [
+        "metadata_sha256",
+        "channels_sha256",
+        "scene",
+        "station",
+        "station_power_dbm",
+        "carrier_hz",
+        "power_basis"
+      ],
+      "title": "CityReference",
+      "type": "object"
+    },
+    "JointReference": {
+      "additionalProperties": false,
+      "properties": {
+        "request_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Request Sha256",
+          "type": "string"
+        },
+        "data_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Data Sha256",
+          "type": "string"
+        },
+        "carrier_hz": {
+          "exclusiveMinimum": 0,
+          "maximum": 10000000000000.0,
+          "title": "Carrier Hz",
+          "type": "number"
+        },
+        "offset_hz": {
+          "title": "Offset Hz",
+          "type": "number"
+        },
+        "tx": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Tx",
+          "type": "integer"
+        },
+        "rx": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Rx",
+          "type": "integer"
+        },
+        "tx_port": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Tx Port",
+          "type": "integer"
+        },
+        "rx_port": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Rx Port",
+          "type": "integer"
+        },
+        "power_basis": {
+          "default": "full_power",
+          "enum": [
+            "full_power",
+            "per_stream"
+          ],
+          "title": "Power Basis",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_sha256",
+        "data_sha256",
+        "carrier_hz",
+        "offset_hz",
+        "tx",
+        "rx",
+        "tx_port",
+        "rx_port"
+      ],
+      "title": "JointReference",
+      "type": "object"
+    },
+    "Support": {
+      "additionalProperties": false,
+      "properties": {
+        "environments": {
+          "items": {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Environments",
+          "type": "array"
+        },
+        "distance_m": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Distance M",
+          "type": "array"
+        },
+        "nominal_dbm": {
+          "items": {
+            "maximum": 2000,
+            "minimum": -2000,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Nominal Dbm",
+          "type": "array"
+        },
+        "counts": {
+          "patternProperties": {
+            "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$": {
+              "items": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "title": "Counts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "environments",
+        "distance_m",
+        "nominal_dbm",
+        "counts"
+      ],
+      "title": "Support",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The residual correction subtracts estimated losses from nominal received power.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-power-fit-v1",
+      "default": "deeptelecom-power-fit-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "physical_validation": {
+      "const": "unvalidated",
+      "default": "unvalidated",
+      "title": "Physical Validation",
+      "type": "string"
+    },
+    "campaign": {
+      "$ref": "#/$defs/Campaign"
+    },
+    "support": {
+      "$ref": "#/$defs/Support"
+    },
+    "bias_db": {
+      "maxProperties": 64,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$": {
+          "type": "number"
+        }
+      },
+      "title": "Bias Db",
+      "type": "object"
+    },
+    "loss_per_crossing_db": {
+      "patternProperties": {
+        "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "title": "Loss Per Crossing Db",
+      "type": "object"
+    },
+    "training_rows": {
+      "minimum": 1,
+      "title": "Training Rows",
+      "type": "integer"
+    },
+    "training_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Training Sha256",
+      "type": "string"
+    },
+    "seen": {
+      "items": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Seen",
+      "type": "array"
+    },
+    "coverage": {
+      "exclusiveMaximum": 1,
+      "exclusiveMinimum": 0,
+      "title": "Coverage",
+      "type": "number"
+    },
+    "interval_radius_db": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval Radius Db"
+    },
+    "interval_sites": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Interval Sites",
+      "type": "integer"
+    },
+    "excluded_interval_sites": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Excluded Interval Sites",
+      "type": "integer"
+    },
+    "interval_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval Sha256"
+    }
+  },
+  "required": [
+    "campaign",
+    "support",
+    "bias_db",
+    "loss_per_crossing_db",
+    "training_rows",
+    "training_sha256",
+    "seen",
+    "coverage"
+  ],
+  "title": "PowerCalibration",
+  "type": "object"
+}

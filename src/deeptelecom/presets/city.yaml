@@ -1,0 +1,7 @@
+scene: {id: munich}
+radio: {frequency_hz: 28000000000, subcarriers: 16}
+transmitters: [{name: BS, position_m: [8, 21, 27]}]
+receivers: [{name: UE1, position_m: [45, 90, 1.5]}, {name: UE2, position_m: [50, 90, 1.5]}]
+propagation: {specular: true}
+solver: {samples: 65536, max_depth: 2, max_paths: 256}
+outputs: [paths, cir, cfr, pdp, power, coverage]

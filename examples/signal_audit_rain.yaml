@@ -1,0 +1,37 @@
+# Public controlled reference. Two QPSK transmitters share the same 28 GHz carrier.
+schema_id: deeptelecom-signal-v1
+channel:
+  scene:
+    id: outdoor
+    surfaces:
+      - {name: ground, corners_m: [[-4, -15, 0], [105, 15, 0]]}
+  radio: {frequency_hz: 28000000000, bandwidth_hz: 3000000, sample_rate_hz: 3840000, power_dbm: 11, subcarriers: 9}
+  transmitters:
+    - {name: bs-001, position_m: [0, -2, 6], power_dbm: 20}
+    - {name: bs-002, position_m: [0, 5, 5], power_dbm: 5}
+  receivers:
+    - {name: point-001, position_m: [90, -1, 1.5]}
+    - {name: point-002, position_m: [75, 8, 1.5]}
+  antenna: {pattern: dipole, polarization: V}
+  solver: {backend: sionna, device: cpu, samples: 30000, max_paths: 4096, max_depth: 1, deterministic: true}
+  propagation: {los: true, specular: true}
+  weather:
+    enabled: true
+    gas_enabled: false
+    fog_enabled: false
+    rain_enabled: true
+    rain_rate_mm_h: 25
+    elevation_mode: fixed
+    elevation_deg: 0
+    polarization_tilt_deg: 90
+  outputs: [paths, cir, cfr, power]
+  seed: 41
+payload_samples: 256
+pilot_length: 128
+pilot_seed: 91
+waveform_seed: 42
+noise_seed: 20261227
+noise_std: 1.0e-7
+delay_limit: 32
+kernel: sinc
+half_width: 12

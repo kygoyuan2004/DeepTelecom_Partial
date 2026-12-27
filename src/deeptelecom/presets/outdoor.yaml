@@ -1,0 +1,6 @@
+scene: {id: outdoor}
+radio: {frequency_hz: 28000000000, subcarriers: 16}
+transmitters: [{name: BS, position_m: [0, 0, 10]}]
+receivers: [{name: UE, position_m: [100, 0, 10]}]
+weather: {enabled: true, polarization_tilt_deg: 90}
+outputs: [paths, cir, cfr, pdp, power, coverage]

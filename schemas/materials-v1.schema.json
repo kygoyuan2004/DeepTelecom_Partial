@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:materials-v1",
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "materials-v1",
+      "default": "materials-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "category": {
+      "default": "slab",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+      "title": "Category",
+      "type": "string"
+    },
+    "relative_permittivity": {
+      "default": 4,
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Relative Permittivity",
+      "type": "number"
+    },
+    "conductivity_s_m": {
+      "default": 0.5,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Conductivity S M",
+      "type": "number"
+    },
+    "thickness_m": {
+      "default": 0.3,
+      "exclusiveMinimum": 0,
+      "maximum": 10,
+      "title": "Thickness M",
+      "type": "number"
+    },
+    "min_hz": {
+      "default": 1000000000.0,
+      "minimum": 1000000000.0,
+      "title": "Min Hz",
+      "type": "number"
+    },
+    "max_hz": {
+      "default": 100000000000.0,
+      "maximum": 100000000000.0,
+      "title": "Max Hz",
+      "type": "number"
+    },
+    "source": {
+      "default": "synthetic uniform slab",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "uncertainty": {
+      "default": "unmeasured",
+      "title": "Uncertainty",
+      "type": "string"
+    },
+    "calibrated": {
+      "const": false,
+      "default": false,
+      "title": "Calibrated",
+      "type": "boolean"
+    }
+  },
+  "title": "MaterialSpec",
+  "type": "object"
+}

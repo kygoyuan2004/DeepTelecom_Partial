@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:official-city-v1",
+  "$defs": {
+    "CityAntenna": {
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "columns": {
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Columns",
+          "type": "integer"
+        },
+        "pattern": {
+          "enum": [
+            "iso",
+            "dipole",
+            "hw_dipole",
+            "tr38901"
+          ],
+          "title": "Pattern",
+          "type": "string"
+        },
+        "polarization": {
+          "enum": [
+            "V",
+            "H",
+            "VH",
+            "cross"
+          ],
+          "title": "Polarization",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rows",
+        "columns",
+        "pattern",
+        "polarization"
+      ],
+      "title": "CityAntenna",
+      "type": "object"
+    },
+    "CityCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "cell_m": {
+          "maximum": 2000,
+          "minimum": 1,
+          "title": "Cell M",
+          "type": "number"
+        },
+        "rays": {
+          "maximum": 10000000,
+          "minimum": 1,
+          "title": "Rays",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cell_m",
+        "rays"
+      ],
+      "title": "CityCoverage",
+      "type": "object"
+    },
+    "CityMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "scattering_coefficient": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Scattering Coefficient",
+          "type": "number"
+        },
+        "relative_permittivity": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Relative Permittivity",
+          "type": "number"
+        },
+        "conductivity_s_m": {
+          "maximum": 100000000.0,
+          "minimum": 0,
+          "title": "Conductivity S M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "relative_permittivity",
+        "conductivity_s_m"
+      ],
+      "title": "CityMaterial",
+      "type": "object"
+    },
+    "CityOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "default": "deeptelecom_out",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$",
+          "title": "Folder",
+          "type": "string"
+        },
+        "coverage_map": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CityCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "CityOutput",
+      "type": "object"
+    },
+    "CityRadio": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency_ghz": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Frequency Ghz",
+          "type": "number"
+        },
+        "bandwidth_mhz": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "title": "Bandwidth Mhz",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frequency_ghz",
+        "bandwidth_mhz"
+      ],
+      "title": "CityRadio",
+      "type": "object"
+    },
+    "CityReceiver": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "default": "pedestrian",
+          "enum": [
+            "pedestrian",
+            "uav",
+            "vehicle"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "mode": {
+          "default": "route",
+          "enum": [
+            "points",
+            "route"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "positions_m": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 100000,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positions M"
+        },
+        "waypoints_m": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 100000,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Waypoints M"
+        },
+        "speed_m_s": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 1e-05,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speed M S"
+        },
+        "sample_every_s": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 1e-06,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Every S"
+        },
+        "antenna": {
+          "$ref": "#/$defs/CityAntenna"
+        }
+      },
+      "required": [
+        "antenna"
+      ],
+      "title": "CityReceiver",
+      "type": "object"
+    },
+    "CityScene": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "etoile",
+            "munich",
+            "florence"
+          ],
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "CityScene",
+      "type": "object"
+    },
+    "CityStation": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "power_dbm": {
+          "maximum": 70,
+          "minimum": -100,
+          "title": "Power Dbm",
+          "type": "number"
+        },
+        "azimuth_deg": {
+          "anyOf": [
+            {
+              "maximum": 360,
+              "minimum": -360,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Azimuth Deg"
+        },
+        "downtilt_deg": {
+          "default": 0,
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Downtilt Deg",
+          "type": "number"
+        },
+        "look_at_m": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Look At M"
+        }
+      },
+      "required": [
+        "name",
+        "position_m",
+        "power_dbm"
+      ],
+      "title": "CityStation",
+      "type": "object"
+    },
+    "CityTracing": {
+      "additionalProperties": false,
+      "properties": {
+        "max_depth": {
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "rays": {
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Rays",
+          "type": "integer"
+        },
+        "los": {
+          "title": "Los",
+          "type": "boolean"
+        },
+        "specular_reflection": {
+          "title": "Specular Reflection",
+          "type": "boolean"
+        },
+        "diffuse_reflection": {
+          "title": "Diffuse Reflection",
+          "type": "boolean"
+        },
+        "refraction": {
+          "title": "Refraction",
+          "type": "boolean"
+        },
+        "diffraction": {
+          "title": "Diffraction",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "max_depth",
+        "rays",
+        "los",
+        "specular_reflection",
+        "diffuse_reflection",
+        "refraction",
+        "diffraction"
+      ],
+      "title": "CityTracing",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Accepted city export from the DeepTelecom Generate page. No filesystem access.",
+  "properties": {
+    "scene": {
+      "$ref": "#/$defs/CityScene"
+    },
+    "radio": {
+      "$ref": "#/$defs/CityRadio"
+    },
+    "base_stations": {
+      "items": {
+        "$ref": "#/$defs/CityStation"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Base Stations",
+      "type": "array"
+    },
+    "base_station_antenna": {
+      "$ref": "#/$defs/CityAntenna"
+    },
+    "receiver": {
+      "$ref": "#/$defs/CityReceiver"
+    },
+    "propagation": {
+      "$ref": "#/$defs/CityTracing"
+    },
+    "materials": {
+      "maxProperties": 64,
+      "patternProperties": {
+        "^[A-Za-z0-9_ .-]{1,80}$": {
+          "$ref": "#/$defs/CityMaterial"
+        }
+      },
+      "title": "Materials",
+      "type": "object"
+    },
+    "seed": {
+      "default": 1,
+      "maximum": 2147483647,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "cpu_threads": {
+      "default": 1,
+      "maximum": 32,
+      "minimum": 1,
+      "title": "Cpu Threads",
+      "type": "integer"
+    },
+    "output": {
+      "$ref": "#/$defs/CityOutput"
+    }
+  },
+  "required": [
+    "scene",
+    "radio",
+    "base_stations",
+    "base_station_antenna",
+    "receiver",
+    "propagation"
+  ],
+  "title": "OfficialConfig",
+  "type": "object"
+}

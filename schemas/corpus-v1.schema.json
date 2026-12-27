@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:corpus-v1",
+  "$defs": {
+    "Flight": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "train",
+            "validation",
+            "test"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "request": {
+          "additionalProperties": true,
+          "title": "Request",
+          "type": "object"
+        }
+      },
+      "required": [
+        "source",
+        "split",
+        "request"
+      ],
+      "title": "Flight",
+      "type": "object"
+    },
+    "WeatherConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "model": {
+          "const": "itu",
+          "default": "itu",
+          "title": "Model",
+          "type": "string"
+        },
+        "spatial_mode": {
+          "const": "uniform",
+          "default": "uniform",
+          "title": "Spatial Mode",
+          "type": "string"
+        },
+        "gas_enabled": {
+          "default": true,
+          "title": "Gas Enabled",
+          "type": "boolean"
+        },
+        "rain_enabled": {
+          "default": true,
+          "title": "Rain Enabled",
+          "type": "boolean"
+        },
+        "fog_enabled": {
+          "default": true,
+          "title": "Fog Enabled",
+          "type": "boolean"
+        },
+        "temperature_k": {
+          "default": 288.15,
+          "maximum": 350,
+          "minimum": 180,
+          "title": "Temperature K",
+          "type": "number"
+        },
+        "pressure_hpa": {
+          "default": 1013.25,
+          "description": "Total air pressure",
+          "exclusiveMinimum": 0,
+          "maximum": 1200,
+          "title": "Pressure Hpa",
+          "type": "number"
+        },
+        "water_vapor_density_g_m3": {
+          "default": 7.5,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Water Vapor Density G M3",
+          "type": "number"
+        },
+        "rain_rate_mm_h": {
+          "default": 0.0,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Rain Rate Mm H",
+          "type": "number"
+        },
+        "liquid_water_density_g_m3": {
+          "default": 0.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Liquid Water Density G M3",
+          "type": "number"
+        },
+        "liquid_water_temperature_k": {
+          "default": 288.15,
+          "maximum": 333.15,
+          "minimum": 233.15,
+          "title": "Liquid Water Temperature K",
+          "type": "number"
+        },
+        "polarization_tilt_deg": {
+          "default": 0.0,
+          "description": "H=0, V=90, circular=45",
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Polarization Tilt Deg",
+          "type": "number"
+        },
+        "elevation_mode": {
+          "default": "fixed",
+          "enum": [
+            "auto",
+            "fixed"
+          ],
+          "title": "Elevation Mode",
+          "type": "string"
+        },
+        "elevation_deg": {
+          "default": 0.0,
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Elevation Deg",
+          "type": "number"
+        },
+        "exposure_fraction": {
+          "default": 1.0,
+          "description": "Fraction of path in the specified medium",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Exposure Fraction",
+          "type": "number"
+        }
+      },
+      "title": "WeatherConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Each request is the first condition, all variations inherit its split and motion.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-corpus-v1",
+      "default": "deeptelecom-corpus-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "backend": {
+      "enum": [
+        "point",
+        "joint"
+      ],
+      "title": "Backend",
+      "type": "string"
+    },
+    "seed": {
+      "maximum": 2147483647,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "carriers_hz": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Carriers Hz",
+      "type": "array"
+    },
+    "weather": {
+      "items": {
+        "$ref": "#/$defs/WeatherConfig"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Weather",
+      "type": "array"
+    },
+    "flights": {
+      "items": {
+        "$ref": "#/$defs/Flight"
+      },
+      "maxItems": 256,
+      "minItems": 3,
+      "title": "Flights",
+      "type": "array"
+    }
+  },
+  "required": [
+    "backend",
+    "seed",
+    "carriers_hz",
+    "weather",
+    "flights"
+  ],
+  "title": "CorpusPlan",
+  "type": "object"
+}

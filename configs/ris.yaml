@@ -1,0 +1,16 @@
+scene: {id: outdoor}
+solver: {backend: ris}
+radio: {frequency_hz: 3500000000, power_dbm: 20, subcarriers: 9}
+transmitters:
+  - {name: BS, position_m: [0, 0, 2]}
+receivers:
+  - {name: UE, position_m: [10, 0, 1.5]}
+ris:
+  position_m: [5, 3, 2.5]
+  normal: [0, -1, 0]
+  rows: 16
+  columns: 16
+  spacing_m: 0.04
+  amplitude: 0.9
+  mode: focus
+outputs: [ris, coverage]

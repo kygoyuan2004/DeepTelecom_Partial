@@ -1,0 +1,1888 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:joint-v1",
+  "$defs": {
+    "AntennaArray": {
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "default": 1,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "columns": {
+          "default": 1,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Columns",
+          "type": "integer"
+        },
+        "vertical_spacing_lambda": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 4,
+          "title": "Vertical Spacing Lambda",
+          "type": "number"
+        },
+        "horizontal_spacing_lambda": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "maximum": 4,
+          "title": "Horizontal Spacing Lambda",
+          "type": "number"
+        },
+        "pattern": {
+          "default": "iso",
+          "enum": [
+            "iso",
+            "dipole",
+            "hw_dipole",
+            "tr38901"
+          ],
+          "title": "Pattern",
+          "type": "string"
+        },
+        "polarization": {
+          "default": "V",
+          "enum": [
+            "V",
+            "H"
+          ],
+          "title": "Polarization",
+          "type": "string"
+        },
+        "synthetic_array": {
+          "default": true,
+          "title": "Synthetic Array",
+          "type": "boolean"
+        }
+      },
+      "title": "AntennaArray",
+      "type": "object"
+    },
+    "MaterialSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_id": {
+          "const": "materials-v1",
+          "default": "materials-v1",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "category": {
+          "default": "slab",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Category",
+          "type": "string"
+        },
+        "relative_permittivity": {
+          "default": 4,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Relative Permittivity",
+          "type": "number"
+        },
+        "conductivity_s_m": {
+          "default": 0.5,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Conductivity S M",
+          "type": "number"
+        },
+        "thickness_m": {
+          "default": 0.3,
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Thickness M",
+          "type": "number"
+        },
+        "min_hz": {
+          "default": 1000000000.0,
+          "minimum": 1000000000.0,
+          "title": "Min Hz",
+          "type": "number"
+        },
+        "max_hz": {
+          "default": 100000000000.0,
+          "maximum": 100000000000.0,
+          "title": "Max Hz",
+          "type": "number"
+        },
+        "source": {
+          "default": "synthetic uniform slab",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "uncertainty": {
+          "default": "unmeasured",
+          "title": "Uncertainty",
+          "type": "string"
+        },
+        "calibrated": {
+          "const": false,
+          "default": false,
+          "title": "Calibrated",
+          "type": "boolean"
+        }
+      },
+      "title": "MaterialSpec",
+      "type": "object"
+    },
+    "MobilityPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_id": {
+          "const": "deeptelecom-mobility-v1",
+          "default": "deeptelecom-mobility-v1",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "frames": {
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "rate_hz": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "title": "Rate Hz",
+          "type": "number"
+        },
+        "carriers_hz": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 64,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Carriers Hz"
+        },
+        "nodes": {
+          "default": {},
+          "maxProperties": 272,
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+              "$ref": "#/$defs/Motion"
+            }
+          },
+          "title": "Nodes",
+          "type": "object"
+        },
+        "panel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Motion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "control": {
+          "default": "configured",
+          "enum": [
+            "configured",
+            "optimal",
+            "band_power"
+          ],
+          "title": "Control",
+          "type": "string"
+        },
+        "update_every": {
+          "default": 1,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Update Every",
+          "type": "integer"
+        },
+        "latency_frames": {
+          "default": 0,
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Latency Frames",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "frames",
+        "rate_hz"
+      ],
+      "title": "MobilityPlan",
+      "type": "object"
+    },
+    "Motion": {
+      "additionalProperties": false,
+      "properties": {
+        "trajectory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trajectory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rpy_rad": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Rpy Rad",
+          "type": "array"
+        },
+        "rpy_rate_rad_s": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Rpy Rate Rad S",
+          "type": "array"
+        }
+      },
+      "title": "Motion",
+      "type": "object"
+    },
+    "PropagationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_id": {
+          "const": "propagation-v1",
+          "default": "propagation-v1",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "los": {
+          "default": true,
+          "title": "Los",
+          "type": "boolean"
+        },
+        "specular": {
+          "default": false,
+          "title": "Specular",
+          "type": "boolean"
+        },
+        "diffuse": {
+          "default": false,
+          "title": "Diffuse",
+          "type": "boolean"
+        },
+        "refraction": {
+          "default": false,
+          "title": "Refraction",
+          "type": "boolean"
+        },
+        "diffraction": {
+          "default": false,
+          "title": "Diffraction",
+          "type": "boolean"
+        },
+        "vegetation": {
+          "default": false,
+          "title": "Vegetation",
+          "type": "boolean"
+        },
+        "dynamic_blockage": {
+          "default": false,
+          "title": "Dynamic Blockage",
+          "type": "boolean"
+        }
+      },
+      "title": "PropagationConfig",
+      "type": "object"
+    },
+    "RISPanel": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "default": "panel",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "normal": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Normal",
+          "type": "array"
+        },
+        "roll_rad": {
+          "default": 0,
+          "title": "Roll Rad",
+          "type": "number"
+        },
+        "column_axis": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit column direction perpendicular to normal, before roll",
+          "title": "Column Axis"
+        },
+        "row_spacing_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 0.15,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Row pitch, defaults to spacing_m",
+          "title": "Row Spacing M"
+        },
+        "fill_factor": {
+          "default": 1,
+          "description": "Active fraction of projected cell area",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Fill Factor",
+          "type": "number"
+        },
+        "rows": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "columns": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Columns",
+          "type": "integer"
+        },
+        "spacing_m": {
+          "exclusiveMinimum": 0,
+          "maximum": 0.15,
+          "title": "Spacing M",
+          "type": "number"
+        },
+        "amplitude": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Amplitude",
+          "type": "number"
+        },
+        "cut_half_span_m": {
+          "default": 1,
+          "description": "Half length of the 21-point cut through the reference RX port",
+          "maximum": 10000.0,
+          "minimum": 0,
+          "title": "Cut Half Span M",
+          "type": "number"
+        },
+        "mode": {
+          "default": "focus",
+          "enum": [
+            "off",
+            "focus",
+            "steer",
+            "random",
+            "fixed",
+            "gradient",
+            "codebook",
+            "states"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Outgoing world unit vector for steering to infinity. Incoming wave remains spherical.",
+          "title": "Direction"
+        },
+        "bits": {
+          "default": 0,
+          "description": "0 continuous, otherwise phase quantization bits",
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Bits",
+          "type": "integer"
+        },
+        "phase_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase Rad"
+        },
+        "gradient_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gradient Rad"
+        },
+        "codebook": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "maximum": 1000000.0,
+                    "minimum": -1000000.0,
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "maxItems": 64,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Codebook"
+        },
+        "code_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code Index"
+        },
+        "target_tx": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference BS name, default first transmitter",
+          "title": "Target Tx"
+        },
+        "target_rx": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference UE name, default first receiver",
+          "title": "Target Rx"
+        },
+        "target_tx_port": {
+          "default": 0,
+          "description": "Zero-based reference TX port",
+          "minimum": 0,
+          "title": "Target Tx Port",
+          "type": "integer"
+        },
+        "target_rx_port": {
+          "default": 0,
+          "description": "Zero-based reference RX port",
+          "minimum": 0,
+          "title": "Target Rx Port",
+          "type": "integer"
+        },
+        "focus_position_m": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absolute focal point, default reference RX port",
+          "title": "Focus Position M"
+        },
+        "phase_error_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Static phase offset per element [row,column]",
+          "title": "Phase Error Rad"
+        },
+        "amplitude_scale": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Passive amplitude factor per element [row,column]",
+          "title": "Amplitude Scale"
+        },
+        "response_table": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResponseTable"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state_index": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit table state IDs [row,column], states mode only",
+          "title": "State Index"
+        }
+      },
+      "required": [
+        "position_m",
+        "normal",
+        "rows",
+        "columns",
+        "spacing_m"
+      ],
+      "title": "RISPanel",
+      "type": "object"
+    },
+    "RadioConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency_hz": {
+          "maximum": 100000000000.0,
+          "minimum": 1000000000.0,
+          "title": "Frequency Hz",
+          "type": "number"
+        },
+        "bandwidth_hz": {
+          "default": 20000000.0,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000.0,
+          "title": "Bandwidth Hz",
+          "type": "number"
+        },
+        "sample_rate_hz": {
+          "default": 20000000.0,
+          "exclusiveMinimum": 0,
+          "maximum": 2000000000.0,
+          "title": "Sample Rate Hz",
+          "type": "number"
+        },
+        "power_dbm": {
+          "default": 30,
+          "maximum": 70,
+          "minimum": -100,
+          "title": "Power Dbm",
+          "type": "number"
+        },
+        "subcarriers": {
+          "default": 1,
+          "maximum": 1024,
+          "minimum": 1,
+          "title": "Subcarriers",
+          "type": "integer"
+        },
+        "offsets_hz": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 1024,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Offsets Hz"
+        }
+      },
+      "required": [
+        "frequency_hz"
+      ],
+      "title": "RadioConfig",
+      "type": "object"
+    },
+    "Receiver": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "orientation_rad": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Orientation Rad",
+          "type": "array"
+        },
+        "velocity_m_s": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Velocity M S",
+          "type": "array"
+        },
+        "associated_tx": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Associated Tx"
+        }
+      },
+      "required": [
+        "name",
+        "position_m"
+      ],
+      "title": "Receiver",
+      "type": "object"
+    },
+    "ResponseTable": {
+      "additionalProperties": false,
+      "description": "Passive element responses [frequency, state], in Hz, rad and field amplitude.",
+      "properties": {
+        "voltage_v": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 256,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional hardware voltage per state",
+          "title": "Voltage V"
+        },
+        "source": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "frequencies_hz": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Frequencies Hz",
+          "type": "array"
+        },
+        "phase_rad": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Phase Rad",
+          "type": "array"
+        },
+        "amplitude": {
+          "items": {
+            "items": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Amplitude",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "frequencies_hz",
+        "phase_rad",
+        "amplitude"
+      ],
+      "title": "ResponseTable",
+      "type": "object"
+    },
+    "SceneSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "room",
+            "blocked",
+            "reflector",
+            "outdoor",
+            "munich",
+            "etoile",
+            "florence",
+            "local"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "const": "1",
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "frame": {
+          "const": "xyz-z-up",
+          "default": "xyz-z-up",
+          "title": "Frame",
+          "type": "string"
+        },
+        "unit": {
+          "const": "m",
+          "default": "m",
+          "title": "Unit",
+          "type": "string"
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaterialSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bounds_m": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Room bounds, lower xyz then upper xyz in m",
+          "title": "Bounds M"
+        },
+        "screen_x_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Screen X M"
+        },
+        "surfaces": {
+          "default": [],
+          "description": "Finite axis-aligned panels in procedural scenes",
+          "items": {
+            "$ref": "#/$defs/Surface"
+          },
+          "maxItems": 64,
+          "title": "Surfaces",
+          "type": "array"
+        },
+        "asset_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Sha256"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SceneSpec",
+      "type": "object"
+    },
+    "SimulationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_id": {
+          "const": "deeptelecom-config-v1",
+          "default": "deeptelecom-config-v1",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "scene": {
+          "$ref": "#/$defs/SceneSpec"
+        },
+        "radio": {
+          "$ref": "#/$defs/RadioConfig"
+        },
+        "transmitters": {
+          "items": {
+            "$ref": "#/$defs/Transmitter"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Transmitters",
+          "type": "array"
+        },
+        "receivers": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Receiver"
+          },
+          "maxItems": 256,
+          "title": "Receivers",
+          "type": "array"
+        },
+        "antenna": {
+          "$ref": "#/$defs/AntennaArray",
+          "default": {
+            "rows": 1,
+            "columns": 1,
+            "vertical_spacing_lambda": 0.5,
+            "horizontal_spacing_lambda": 0.5,
+            "pattern": "iso",
+            "polarization": "V",
+            "synthetic_array": true
+          }
+        },
+        "rx_antenna": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AntennaArray"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RX array. Defaults to the transmit array."
+        },
+        "companions": {
+          "default": [],
+          "description": "Additional coherent point targets, same clock.",
+          "items": {
+            "$ref": "#/$defs/UAV"
+          },
+          "maxItems": 7,
+          "title": "Companions",
+          "type": "array"
+        },
+        "solver": {
+          "$ref": "#/$defs/SolverConfig",
+          "default": {
+            "backend": "sionna",
+            "samples": 10000,
+            "max_depth": 1,
+            "max_paths": 64,
+            "device": "auto"
+          }
+        },
+        "propagation": {
+          "$ref": "#/$defs/PropagationConfig",
+          "default": {
+            "schema_id": "propagation-v1",
+            "los": true,
+            "specular": false,
+            "diffuse": false,
+            "refraction": false,
+            "diffraction": false,
+            "vegetation": false,
+            "dynamic_blockage": false
+          }
+        },
+        "uav": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UAV"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ris": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RISPanel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "weather": {
+          "$ref": "#/$defs/WeatherConfig",
+          "default": {
+            "enabled": false,
+            "model": "itu",
+            "spatial_mode": "uniform",
+            "gas_enabled": true,
+            "rain_enabled": true,
+            "fog_enabled": true,
+            "temperature_k": 288.15,
+            "pressure_hpa": 1013.25,
+            "water_vapor_density_g_m3": 7.5,
+            "rain_rate_mm_h": 0.0,
+            "liquid_water_density_g_m3": 0.0,
+            "liquid_water_temperature_k": 288.15,
+            "polarization_tilt_deg": 0.0,
+            "elevation_mode": "fixed",
+            "elevation_deg": 0.0,
+            "exposure_fraction": 1.0
+          }
+        },
+        "seed": {
+          "default": 42,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "outputs": {
+          "items": {
+            "enum": [
+              "paths",
+              "cir",
+              "cfr",
+              "pdp",
+              "power",
+              "coverage",
+              "trajectory",
+              "echo",
+              "stft",
+              "ris",
+              "figures",
+              "metadata"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Outputs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scene",
+        "radio",
+        "transmitters",
+        "outputs"
+      ],
+      "title": "SimulationConfig",
+      "type": "object"
+    },
+    "SolverConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "default": "sionna",
+          "enum": [
+            "sionna",
+            "point",
+            "ris"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "samples": {
+          "default": 10000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Samples",
+          "type": "integer"
+        },
+        "max_depth": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "max_paths": {
+          "default": 64,
+          "description": "RT candidate paths shared by all receivers at one source. Output is independently bounded to 4096 paths per link.",
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Paths",
+          "type": "integer"
+        },
+        "device": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "cpu",
+            "gpu"
+          ],
+          "title": "Device",
+          "type": "string"
+        },
+        "deterministic": {
+          "default": false,
+          "description": "Sionna deterministic candidate generation",
+          "title": "Deterministic",
+          "type": "boolean"
+        }
+      },
+      "title": "SolverConfig",
+      "type": "object"
+    },
+    "Surface": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "corners_m": {
+          "description": "Lower/upper corners with exactly one equal coordinate",
+          "items": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Corners M",
+          "type": "array"
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaterialSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "corners_m"
+      ],
+      "title": "Surface",
+      "type": "object"
+    },
+    "Trajectory": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "hover",
+            "linear",
+            "bezier",
+            "waypoint"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "points_m": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 4096,
+          "minItems": 1,
+          "title": "Points M",
+          "type": "array"
+        },
+        "times_s": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4096,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Times S"
+        },
+        "max_speed_m_s": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 150,
+          "title": "Max Speed M S",
+          "type": "number"
+        },
+        "interpolation": {
+          "default": "linear",
+          "description": "Waypoint only. Smooth uses a cubic with zero velocity at every knot.",
+          "enum": [
+            "linear",
+            "smooth"
+          ],
+          "title": "Interpolation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "points_m"
+      ],
+      "title": "Trajectory",
+      "type": "object"
+    },
+    "Transmitter": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "orientation_rad": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Orientation Rad",
+          "type": "array"
+        },
+        "velocity_m_s": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Velocity M S",
+          "type": "array"
+        },
+        "power_dbm": {
+          "anyOf": [
+            {
+              "maximum": 70,
+              "minimum": -100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Dbm"
+        }
+      },
+      "required": [
+        "name",
+        "position_m"
+      ],
+      "title": "Transmitter",
+      "type": "object"
+    },
+    "UAV": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "default": "quad",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "body_model": {
+          "const": "quadrotor",
+          "default": "quadrotor",
+          "title": "Body Model",
+          "type": "string"
+        },
+        "trajectory": {
+          "$ref": "#/$defs/Trajectory"
+        },
+        "samples": {
+          "default": 2048,
+          "maximum": 16384,
+          "minimum": 48,
+          "title": "Samples",
+          "type": "integer"
+        },
+        "rotor_rpm": {
+          "default": 1500,
+          "exclusiveMinimum": 0,
+          "maximum": 30000,
+          "title": "Rotor Rpm",
+          "type": "number"
+        },
+        "rotor_rpm_offsets": {
+          "default": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "description": "Per-rotor increment to rotor_rpm",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Rotor Rpm Offsets",
+          "type": "array"
+        },
+        "rotor_directions": {
+          "default": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "description": "+1 or -1 about body +Z",
+          "items": {
+            "maximum": 1,
+            "minimum": -1,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Rotor Directions",
+          "type": "array"
+        },
+        "rotor_phase_offsets_deg": {
+          "default": [
+            0.0,
+            90.0,
+            180.0,
+            270.0
+          ],
+          "items": {
+            "maximum": 360,
+            "minimum": -360,
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Rotor Phase Offsets Deg",
+          "type": "array"
+        },
+        "body_weight": {
+          "default": 1.0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Body Weight",
+          "type": "number"
+        },
+        "blade_weight": {
+          "default": 0.18,
+          "description": "Per blade, distributed uniformly over points",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Blade Weight",
+          "type": "number"
+        },
+        "arm_m": {
+          "default": 0.08,
+          "description": "Centre offset along each body axis",
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Arm M",
+          "type": "number"
+        },
+        "blade_radius_m": {
+          "default": 0.02,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Blade Radius M",
+          "type": "number"
+        },
+        "blades": {
+          "default": 2,
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Blades",
+          "type": "integer"
+        },
+        "points_per_blade": {
+          "default": 3,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Points Per Blade",
+          "type": "integer"
+        },
+        "pitch_deg": {
+          "default": 0.0,
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Pitch Deg",
+          "type": "number"
+        },
+        "pitch_rate_deg_s": {
+          "default": 0.0,
+          "maximum": 720,
+          "minimum": -720,
+          "title": "Pitch Rate Deg S",
+          "type": "number"
+        },
+        "yaw_deg": {
+          "default": 0.0,
+          "maximum": 360,
+          "minimum": -360,
+          "title": "Yaw Deg",
+          "type": "number"
+        },
+        "yaw_rate_deg_s": {
+          "default": 0.0,
+          "maximum": 720,
+          "minimum": -720,
+          "title": "Yaw Rate Deg S",
+          "type": "number"
+        },
+        "roll_deg": {
+          "default": 0.0,
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Roll Deg",
+          "type": "number"
+        },
+        "roll_rate_deg_s": {
+          "default": 0.0,
+          "maximum": 720,
+          "minimum": -720,
+          "title": "Roll Rate Deg S",
+          "type": "number"
+        },
+        "window": {
+          "default": 48,
+          "maximum": 2048,
+          "minimum": 4,
+          "title": "Window",
+          "type": "integer"
+        },
+        "overlap": {
+          "default": 36,
+          "maximum": 2047,
+          "minimum": 0,
+          "title": "Overlap",
+          "type": "integer"
+        },
+        "nfft": {
+          "default": 512,
+          "maximum": 4096,
+          "minimum": 4,
+          "title": "Nfft",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trajectory"
+      ],
+      "title": "UAV",
+      "type": "object"
+    },
+    "WeatherConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "model": {
+          "const": "itu",
+          "default": "itu",
+          "title": "Model",
+          "type": "string"
+        },
+        "spatial_mode": {
+          "const": "uniform",
+          "default": "uniform",
+          "title": "Spatial Mode",
+          "type": "string"
+        },
+        "gas_enabled": {
+          "default": true,
+          "title": "Gas Enabled",
+          "type": "boolean"
+        },
+        "rain_enabled": {
+          "default": true,
+          "title": "Rain Enabled",
+          "type": "boolean"
+        },
+        "fog_enabled": {
+          "default": true,
+          "title": "Fog Enabled",
+          "type": "boolean"
+        },
+        "temperature_k": {
+          "default": 288.15,
+          "maximum": 350,
+          "minimum": 180,
+          "title": "Temperature K",
+          "type": "number"
+        },
+        "pressure_hpa": {
+          "default": 1013.25,
+          "description": "Total air pressure",
+          "exclusiveMinimum": 0,
+          "maximum": 1200,
+          "title": "Pressure Hpa",
+          "type": "number"
+        },
+        "water_vapor_density_g_m3": {
+          "default": 7.5,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Water Vapor Density G M3",
+          "type": "number"
+        },
+        "rain_rate_mm_h": {
+          "default": 0.0,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Rain Rate Mm H",
+          "type": "number"
+        },
+        "liquid_water_density_g_m3": {
+          "default": 0.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Liquid Water Density G M3",
+          "type": "number"
+        },
+        "liquid_water_temperature_k": {
+          "default": 288.15,
+          "maximum": 333.15,
+          "minimum": 233.15,
+          "title": "Liquid Water Temperature K",
+          "type": "number"
+        },
+        "polarization_tilt_deg": {
+          "default": 0.0,
+          "description": "H=0, V=90, circular=45",
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Polarization Tilt Deg",
+          "type": "number"
+        },
+        "elevation_mode": {
+          "default": "fixed",
+          "enum": [
+            "auto",
+            "fixed"
+          ],
+          "title": "Elevation Mode",
+          "type": "string"
+        },
+        "elevation_deg": {
+          "default": 0.0,
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Elevation Deg",
+          "type": "number"
+        },
+        "exposure_fraction": {
+          "default": 1.0,
+          "description": "Fraction of path in the specified medium",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Exposure Fraction",
+          "type": "number"
+        }
+      },
+      "title": "WeatherConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One scene, one clock and distinct downlink/monostatic observations.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-joint-v1",
+      "default": "deeptelecom-joint-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "link": {
+      "$ref": "#/$defs/SimulationConfig",
+      "description": "RIS link containing the shared scene, BS, UE and radio"
+    },
+    "motion": {
+      "$ref": "#/$defs/MobilityPlan"
+    },
+    "uav": {
+      "$ref": "#/$defs/UAV"
+    },
+    "companions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/UAV"
+      },
+      "maxItems": 7,
+      "title": "Companions",
+      "type": "array"
+    },
+    "radar_rate_hz": {
+      "exclusiveMinimum": 0,
+      "maximum": 2000000000.0,
+      "title": "Radar Rate Hz",
+      "type": "number"
+    },
+    "rt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SolverConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Add Sionna specular paths to the spherical direct, programmable and target fields"
+    },
+    "scatter": {
+      "default": true,
+      "description": "Include BS-to-UAV-to-UE scattering in downlink",
+      "title": "Scatter",
+      "type": "boolean"
+    },
+    "aperture_factor": {
+      "default": 1,
+      "description": "Integration samples per dimension per physical RIS command",
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Aperture Factor",
+      "type": "integer"
+    },
+    "point_rcs_m2": {
+      "default": {},
+      "description": "Single isotropic body only. Defaults to the legacy uncalibrated point weights",
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000.0,
+          "type": "number"
+        }
+      },
+      "title": "Point Rcs M2",
+      "type": "object"
+    },
+    "air_receivers": {
+      "default": {},
+      "description": "Optional UE-to-airframe bindings. The on-board UE excludes that airframe's self-scattering",
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "type": "string"
+        }
+      },
+      "title": "Air Receivers",
+      "type": "object"
+    },
+    "noise_dbm": {
+      "anyOf": [
+        {
+          "maximum": 50,
+          "minimum": -250,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Complex Gaussian noise per RX port and subcarrier. Null disables noise",
+      "title": "Noise Dbm"
+    },
+    "symbols_per_frame": {
+      "default": 1,
+      "maximum": 64,
+      "minimum": 1,
+      "title": "Symbols Per Frame",
+      "type": "integer"
+    },
+    "pilots": {
+      "default": 0,
+      "description": "Leading orthogonal QPSK pilot symbols per frame. Zero or a power of two.",
+      "maximum": 32,
+      "minimum": 0,
+      "title": "Pilots",
+      "type": "integer"
+    },
+    "multistatic": {
+      "default": false,
+      "description": "Also save every transmitting and receiving station pair in a common phase reference.",
+      "title": "Multistatic",
+      "type": "boolean"
+    },
+    "radar_panel": {
+      "default": false,
+      "description": "Couple the held panel program to the two radar legs and the target-scattered field.",
+      "title": "Radar Panel",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "link",
+    "motion",
+    "uav",
+    "radar_rate_hz"
+  ],
+  "title": "JointConfig",
+  "type": "object"
+}

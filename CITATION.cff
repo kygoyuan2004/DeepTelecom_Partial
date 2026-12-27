@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Cite the exact software snapshot and simulation manifest. Cite DTUAV data separately if authorized."
+title: "DeepTelecom Platform"
+type: software
+version: 0.3.0
+license: Apache-2.0
+authors:
+  - name: "DeepTelecom project"
+references:
+  - type: generic
+    title: "DeepTelecom, 2025 author manuscript"
+    authors:
+      - family-names: Wang
+    url: "https://arxiv.org/abs/2508.14507"
+  - type: generic
+    title: "DeepTelecom, 2026 extended preprint"
+    authors:
+      - family-names: Wang
+    url: "https://arxiv.org/abs/2610.14545"

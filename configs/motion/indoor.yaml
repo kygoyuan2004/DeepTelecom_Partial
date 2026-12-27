@@ -1,0 +1,5 @@
+frames: 4
+rate_hz: 4
+nodes:
+  UE:
+    trajectory: {kind: linear, points_m: [[10, 0, 1.5], [8, 0, 1.5]]}

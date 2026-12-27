@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:city-analysis-v1",
+  "$defs": {
+    "WeatherConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "model": {
+          "const": "itu",
+          "default": "itu",
+          "title": "Model",
+          "type": "string"
+        },
+        "spatial_mode": {
+          "const": "uniform",
+          "default": "uniform",
+          "title": "Spatial Mode",
+          "type": "string"
+        },
+        "gas_enabled": {
+          "default": true,
+          "title": "Gas Enabled",
+          "type": "boolean"
+        },
+        "rain_enabled": {
+          "default": true,
+          "title": "Rain Enabled",
+          "type": "boolean"
+        },
+        "fog_enabled": {
+          "default": true,
+          "title": "Fog Enabled",
+          "type": "boolean"
+        },
+        "temperature_k": {
+          "default": 288.15,
+          "maximum": 350,
+          "minimum": 180,
+          "title": "Temperature K",
+          "type": "number"
+        },
+        "pressure_hpa": {
+          "default": 1013.25,
+          "description": "Total air pressure",
+          "exclusiveMinimum": 0,
+          "maximum": 1200,
+          "title": "Pressure Hpa",
+          "type": "number"
+        },
+        "water_vapor_density_g_m3": {
+          "default": 7.5,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Water Vapor Density G M3",
+          "type": "number"
+        },
+        "rain_rate_mm_h": {
+          "default": 0.0,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Rain Rate Mm H",
+          "type": "number"
+        },
+        "liquid_water_density_g_m3": {
+          "default": 0.0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Liquid Water Density G M3",
+          "type": "number"
+        },
+        "liquid_water_temperature_k": {
+          "default": 288.15,
+          "maximum": 333.15,
+          "minimum": 233.15,
+          "title": "Liquid Water Temperature K",
+          "type": "number"
+        },
+        "polarization_tilt_deg": {
+          "default": 0.0,
+          "description": "H=0, V=90, circular=45",
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Polarization Tilt Deg",
+          "type": "number"
+        },
+        "elevation_mode": {
+          "default": "fixed",
+          "enum": [
+            "auto",
+            "fixed"
+          ],
+          "title": "Elevation Mode",
+          "type": "string"
+        },
+        "elevation_deg": {
+          "default": 0.0,
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Elevation Deg",
+          "type": "number"
+        },
+        "exposure_fraction": {
+          "default": 1.0,
+          "description": "Fraction of path in the specified medium",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Exposure Fraction",
+          "type": "number"
+        }
+      },
+      "title": "WeatherConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Derive per-ray weather and frequency responses from a verified Generate run.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-city-analysis-v1",
+      "default": "deeptelecom-city-analysis-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "subcarriers": {
+      "default": 1,
+      "maximum": 1024,
+      "minimum": 1,
+      "title": "Subcarriers",
+      "type": "integer"
+    },
+    "offsets_hz": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1024,
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Offsets Hz"
+    },
+    "scenarios": {
+      "description": "Additional named weather settings after the mandatory raw reference",
+      "maxProperties": 7,
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$": {
+          "$ref": "#/$defs/WeatherConfig"
+        }
+      },
+      "title": "Scenarios",
+      "type": "object"
+    }
+  },
+  "title": "CityAnalysis",
+  "type": "object"
+}

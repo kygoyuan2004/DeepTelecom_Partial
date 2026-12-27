@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:ris-calibration-v1",
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-ris-calibration-v1",
+      "default": "deeptelecom-ris-calibration-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "panel_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Panel Sha256",
+      "type": "string"
+    },
+    "reference_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Reference Sha256",
+      "type": "string"
+    },
+    "observation_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Observation Sha256",
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "complex_measurement",
+        "synthetic_test"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "amplitude_scale": {
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Amplitude Scale",
+      "type": "array"
+    },
+    "phase_error_rad": {
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Phase Error Rad",
+      "type": "array"
+    },
+    "samples": {
+      "minimum": 2,
+      "title": "Samples",
+      "type": "integer"
+    },
+    "clipped_cells": {
+      "minimum": 0,
+      "title": "Clipped Cells",
+      "type": "integer"
+    },
+    "residual_rms": {
+      "minimum": 0,
+      "title": "Residual Rms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "panel_sha256",
+    "reference_sha256",
+    "observation_sha256",
+    "source",
+    "amplitude_scale",
+    "phase_error_rad",
+    "samples",
+    "clipped_cells",
+    "residual_rms"
+  ],
+  "title": "PanelCalibration",
+  "type": "object"
+}

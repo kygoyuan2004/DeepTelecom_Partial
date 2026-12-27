@@ -1,0 +1,8 @@
+schema_id: deeptelecom-config-v1
+scene: {id: room}
+radio: {frequency_hz: 3500000000, subcarriers: 64}
+transmitters:
+  - {name: BS, position_m: [0, 0, 1.5]}
+receivers:
+  - {name: UE, position_m: [10, 0, 1.5]}
+outputs: [paths, cir, cfr, pdp, power, coverage]

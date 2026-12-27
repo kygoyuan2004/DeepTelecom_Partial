@@ -1,40 +1,16 @@
-function run_rfgpt_lte_two_waveforms(output_root)
-%RUN_RFGPT_LTE_TWO_WAVEFORMS Generate two independent RFGPT LTE waveforms.
-%
-% This entry point is used by the multi-base-station SionnaEM experiment.
-% Each MAT file contains an independently generated UL_RMC time-domain
-% waveform and its sampling rate.
+function files = run_rfgpt_lte_two_waveforms(output_root)
+%RUN_RFGPT_LTE_TWO_WAVEFORMS Produce two RF-GPT UL_RMC recordings.
+% Adapted from kygoyuan2004/DeepTelecom_Partial, Apache-2.0,
+% af1c173fb434a759eab0b4e1be703936e9784935, scripts/run_rfgpt_lte_two_waveforms.m.
+% Changes: use the shared checked implementation and return the verified paths.
+% Example: addpath('scripts'); run_rfgpt_lte_two_waveforms('outputs/new-pair');
 
-if nargin < 1 || isempty(output_root)
-    output_root = fullfile(pwd, 'artifacts', 'rfgpt_lte_matlab_two');
+if nargin < 1
+    output_root = [];
 end
-output_root = char(string(output_root));
-
-rfgpt_root = getenv('DEEPTELECOM_RFGPT_ROOT');
-if isempty(rfgpt_root)
-    error('Set DEEPTELECOM_RFGPT_ROOT to the RFGPT checkout before running MATLAB.');
+expected = fullfile(fileparts(mfilename('fullpath')), 'run_rfgpt_lte_waveform.m');
+if ~strcmp(which('run_rfgpt_lte_waveform'), expected)
+    error('DeepTelecom:ShadowedWrapper', 'The companion wrapper must resolve from this folder.');
 end
-rfgpt_generators = fullfile(rfgpt_root, 'MATLAB_WaveGen_202608', 'generators');
-if ~isfolder(rfgpt_generators)
-    error('RFGPT generator directory not found: %s', rfgpt_generators);
-end
-addpath(genpath(rfgpt_generators));
-
-counts = struct('train', 2, 'val', 0, 'test', 0);
-lte_generator( ...
-    'root', output_root, ...
-    'counts', counts, ...
-    'imgSize', [64 64], ...
-    'waveformTypes', {'UL_RMC'}, ...
-    'maxUsers', 1, ...
-    'typeWeights', 1, ...
-    'bandwidths', {'3MHz'}, ...
-    'snrRange', [20 20.1], ...
-    'save_waveform_only', true, ...
-    'save_waveforms', false, ...
-    'useParallel', false, ...
-    'debug', false, ...
-    'seed', 42);
-
-fprintf('Two independent RFGPT LTE waveforms written under %s\n', output_root);
+files = run_rfgpt_lte_waveform(output_root, 2);
 end

@@ -1,0 +1,35 @@
+scene: {id: outdoor}
+solver: {backend: ris}
+radio:
+  frequency_hz: 3500000000
+  bandwidth_hz: 200000000
+  sample_rate_hz: 200000000
+  subcarriers: 5
+  offsets_hz: [-80000000, -40000000, 0, 40000000, 80000000]
+  power_dbm: 20
+transmitters:
+  - name: west
+    position_m: [0, 0, 2]
+    power_dbm: 0
+  - name: south
+    position_m: [3, -5, 3]
+    orientation_rad: [1.5707963267948966, 0, 0]
+    power_dbm: 15
+receivers:
+  - {name: near, position_m: [7, -1, 1.6]}
+  - {name: far, position_m: [10, 0, 1.5]}
+antenna: {rows: 1, columns: 2, pattern: dipole, polarization: V, synthetic_array: false}
+rx_antenna: {rows: 3, columns: 1, pattern: iso, polarization: V, synthetic_array: false}
+ris:
+  position_m: [5, 3, 2.5]
+  normal: [0, -1, 0]
+  rows: 8
+  columns: 10
+  spacing_m: 0.04
+  amplitude: 0.9
+  mode: focus
+  target_tx: south
+  target_rx: far
+  target_tx_port: 1
+  target_rx_port: 2
+outputs: [ris, coverage]

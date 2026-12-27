@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:propagation-v1",
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "propagation-v1",
+      "default": "propagation-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "los": {
+      "default": true,
+      "title": "Los",
+      "type": "boolean"
+    },
+    "specular": {
+      "default": false,
+      "title": "Specular",
+      "type": "boolean"
+    },
+    "diffuse": {
+      "default": false,
+      "title": "Diffuse",
+      "type": "boolean"
+    },
+    "refraction": {
+      "default": false,
+      "title": "Refraction",
+      "type": "boolean"
+    },
+    "diffraction": {
+      "default": false,
+      "title": "Diffraction",
+      "type": "boolean"
+    },
+    "vegetation": {
+      "default": false,
+      "title": "Vegetation",
+      "type": "boolean"
+    },
+    "dynamic_blockage": {
+      "default": false,
+      "title": "Dynamic Blockage",
+      "type": "boolean"
+    }
+  },
+  "title": "PropagationConfig",
+  "type": "object"
+}

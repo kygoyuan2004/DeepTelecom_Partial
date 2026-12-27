@@ -1,30 +1,58 @@
-function run_rfgpt_lte_waveform(output_root)
-%RUN_RFGPT_LTE_WAVEFORM Generate one RFGPT LTE waveform for signal_channel.
-%
-% This wrapper is intentionally dormant until a licensed MATLAB installation
-% is available. It calls the existing RFGPT LTE generator and asks it to save
-% the time-domain y/Fs artifact instead of a spectrogram image.
-%
-% Example from the DeepTelecom repository root
-%   matlab -batch "run('scripts/run_rfgpt_lte_waveform.m')"
-% For a custom destination, call the function from MATLAB with one argument.
+function files = run_rfgpt_lte_waveform(output_root, count)
+%RUN_RFGPT_LTE_WAVEFORM Produce one RF-GPT UL_RMC recording by default.
+% Adapted from kygoyuan2004/DeepTelecom_Partial, Apache-2.0,
+% af1c173fb434a759eab0b4e1be703936e9784935, scripts/run_rfgpt_lte_waveform.m.
+% Changes: shared checked serial generation, scoped path/RNG, new outputs only.
+% Example: addpath('scripts'); run_rfgpt_lte_waveform('outputs/new-lte');
+% DEEPTELECOM_RFGPT_ROOT must refer to a trusted, locally reviewed checkout.
 
+if nargin < 2
+    count = 1;
+end
+validateattributes(count, {'double'}, {'scalar','integer','>=',1,'<=',2});
 if nargin < 1 || isempty(output_root)
-    output_root = fullfile(pwd, 'artifacts', 'rfgpt_lte_matlab_smoke');
+    labels = {'lte-single','lte-pair'};
+    output_root = fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
+        'outputs', 'v03', 'waveform-matlab', labels{count});
 end
-output_root = char(string(output_root));
-
-rfgpt_root = getenv('DEEPTELECOM_RFGPT_ROOT');
-if isempty(rfgpt_root)
-    error('Set DEEPTELECOM_RFGPT_ROOT to the RFGPT checkout before running MATLAB.');
+if ~(ischar(output_root) && isrow(output_root) || ...
+        isstring(output_root) && isscalar(output_root) && ~ismissing(output_root))
+    error('DeepTelecom:InvalidOutput', 'Specify a single new output directory.');
 end
-rfgpt_generators = fullfile(rfgpt_root, 'MATLAB_WaveGen_202608', 'generators');
-if ~isfolder(rfgpt_generators)
-    error('RFGPT generator directory not found: %s', rfgpt_generators);
+output_root = char(output_root);
+if isempty(strtrim(output_root)) || isfolder(output_root) || isfile(output_root)
+    error('DeepTelecom:InvalidOutput', 'A new, unused output directory is required.');
 end
-addpath(genpath(rfgpt_generators));
-
-counts = struct('train', 1, 'val', 0, 'test', 0);
+root = getenv('DEEPTELECOM_RFGPT_ROOT');
+if isempty(root)
+    error('DeepTelecom:MissingRFGPT', ...
+        'Set DEEPTELECOM_RFGPT_ROOT to the trusted RF-GPT checkout.');
+end
+generators = fullfile(root, 'MATLAB_WaveGen_202608', 'generators');
+if ~isfolder(generators) || contains(generators, pathsep)
+    error('DeepTelecom:MissingRFGPT', 'The selected RF-GPT generator folder is unavailable.');
+end
+sources = dir(fullfile(generators, '**', 'lte_generator.m'));
+if numel(sources) ~= 1 || sources.isdir
+    error('DeepTelecom:MissingRFGPT', 'Expected exactly one lte_generator.m.');
+end
+if isempty(ver('lte')) || isempty(which('lteRMCULTool'))
+    error('DeepTelecom:MissingLTE', 'The LTE Toolbox uplink RMC generator is unavailable.');
+end
+old_path = path;
+old_rng = rng;
+restore_path = onCleanup(@() path(old_path));
+restore_rng = onCleanup(@() rng(old_rng));
+addpath(genpath(generators), '-end');
+selected = fullfile(sources.folder, sources.name);
+if ~strcmp(which('lte_generator'), selected)
+    error('DeepTelecom:ShadowedGenerator', 'The resolved LTE generator is not the selected file.');
+end
+[ok, ~, id] = mkdir(output_root);
+if ~ok || ~isempty(id)
+    error('DeepTelecom:InvalidOutput', 'Could not reserve a new output directory.');
+end
+counts = struct('train', count, 'val', 0, 'test', 0);
 lte_generator( ...
     'root', output_root, ...
     'counts', counts, ...
@@ -40,5 +68,29 @@ lte_generator( ...
     'debug', false, ...
     'seed', 42);
 
-fprintf('RFGPT LTE waveform written under %s\n', output_root);
+files = cell(1, count);
+samples = cell(1, count);
+for k = 1:count
+    files{k} = fullfile(output_root, 'train', sprintf('LTE_UL_%06d.mat', k));
+    if ~isfile(files{k})
+        error('DeepTelecom:MissingWaveform', 'Expected LTE waveform %d is missing.', k);
+    end
+    record = load(files{k}, 'y', 'Fs');
+    if ~isfield(record,'y') || ~isfield(record,'Fs') || ...
+            ~isequal(double(record.Fs),3840000) || ...
+            ~(isa(record.y,'single') || isa(record.y,'double')) || ...
+            ~isvector(record.y) || numel(record.y) ~= 38400 || ...
+            isreal(record.y) || any(~isfinite(record.y(:))) || norm(record.y(:)) == 0
+        error('DeepTelecom:InvalidWaveform', 'Expected 10 ms of finite complex IQ at 3.84 MHz.');
+    end
+    samples{k} = double(record.y(:));
+end
+if count == 2
+    rho = abs(samples{1}' * samples{2}) / (norm(samples{1}) * norm(samples{2}));
+    if ~isfinite(rho) || rho >= 1 - 1e-7
+        error('DeepTelecom:Duplicate', 'The two RF-GPT outputs are proportional or invalid.');
+    end
+    fprintf('Absolute normalized inner product %.12g\n', rho);
+end
+fprintf('Validated %d RF-GPT UL_RMC recording(s) under %s\n', count, output_root);
 end

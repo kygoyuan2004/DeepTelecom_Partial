@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:receiver-v1",
+  "additionalProperties": false,
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-receiver-v1",
+      "default": "deeptelecom-receiver-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "tx": {
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+      "title": "Tx",
+      "type": "string"
+    },
+    "rx": {
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+      "title": "Rx",
+      "type": "string"
+    },
+    "method": {
+      "default": "mmse",
+      "enum": [
+        "siso",
+        "zf",
+        "mmse"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "csi": {
+      "default": "perfect",
+      "enum": [
+        "perfect",
+        "ls"
+      ],
+      "title": "Csi",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tx",
+    "rx"
+  ],
+  "title": "ReceiverConfig",
+  "type": "object"
+}

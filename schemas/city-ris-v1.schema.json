@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deeptelecom:city-ris-v1",
+  "$defs": {
+    "RISPanel": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "default": "panel",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "position_m": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position M",
+          "type": "array"
+        },
+        "normal": {
+          "items": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Normal",
+          "type": "array"
+        },
+        "roll_rad": {
+          "default": 0,
+          "title": "Roll Rad",
+          "type": "number"
+        },
+        "column_axis": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit column direction perpendicular to normal, before roll",
+          "title": "Column Axis"
+        },
+        "row_spacing_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 0.15,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Row pitch, defaults to spacing_m",
+          "title": "Row Spacing M"
+        },
+        "fill_factor": {
+          "default": 1,
+          "description": "Active fraction of projected cell area",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Fill Factor",
+          "type": "number"
+        },
+        "rows": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "columns": {
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Columns",
+          "type": "integer"
+        },
+        "spacing_m": {
+          "exclusiveMinimum": 0,
+          "maximum": 0.15,
+          "title": "Spacing M",
+          "type": "number"
+        },
+        "amplitude": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Amplitude",
+          "type": "number"
+        },
+        "cut_half_span_m": {
+          "default": 1,
+          "description": "Half length of the 21-point cut through the reference RX port",
+          "maximum": 10000.0,
+          "minimum": 0,
+          "title": "Cut Half Span M",
+          "type": "number"
+        },
+        "mode": {
+          "default": "focus",
+          "enum": [
+            "off",
+            "focus",
+            "steer",
+            "random",
+            "fixed",
+            "gradient",
+            "codebook",
+            "states"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Outgoing world unit vector for steering to infinity. Incoming wave remains spherical.",
+          "title": "Direction"
+        },
+        "bits": {
+          "default": 0,
+          "description": "0 continuous, otherwise phase quantization bits",
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Bits",
+          "type": "integer"
+        },
+        "phase_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase Rad"
+        },
+        "gradient_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gradient Rad"
+        },
+        "codebook": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "items": {
+                    "maximum": 1000000.0,
+                    "minimum": -1000000.0,
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "maxItems": 64,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Codebook"
+        },
+        "code_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code Index"
+        },
+        "target_tx": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference BS name, default first transmitter",
+          "title": "Target Tx"
+        },
+        "target_rx": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference UE name, default first receiver",
+          "title": "Target Rx"
+        },
+        "target_tx_port": {
+          "default": 0,
+          "description": "Zero-based reference TX port",
+          "minimum": 0,
+          "title": "Target Tx Port",
+          "type": "integer"
+        },
+        "target_rx_port": {
+          "default": 0,
+          "description": "Zero-based reference RX port",
+          "minimum": 0,
+          "title": "Target Rx Port",
+          "type": "integer"
+        },
+        "focus_position_m": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Absolute focal point, default reference RX port",
+          "title": "Focus Position M"
+        },
+        "phase_error_rad": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Static phase offset per element [row,column]",
+          "title": "Phase Error Rad"
+        },
+        "amplitude_scale": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Passive amplitude factor per element [row,column]",
+          "title": "Amplitude Scale"
+        },
+        "response_table": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResponseTable"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state_index": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "maximum": 255,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit table state IDs [row,column], states mode only",
+          "title": "State Index"
+        }
+      },
+      "required": [
+        "position_m",
+        "normal",
+        "rows",
+        "columns",
+        "spacing_m"
+      ],
+      "title": "RISPanel",
+      "type": "object"
+    },
+    "ResponseTable": {
+      "additionalProperties": false,
+      "description": "Passive element responses [frequency, state], in Hz, rad and field amplitude.",
+      "properties": {
+        "voltage_v": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 256,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional hardware voltage per state",
+          "title": "Voltage V"
+        },
+        "source": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "frequencies_hz": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Frequencies Hz",
+          "type": "array"
+        },
+        "phase_rad": {
+          "items": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Phase Rad",
+          "type": "array"
+        },
+        "amplitude": {
+          "items": {
+            "items": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Amplitude",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "frequencies_hz",
+        "phase_rad",
+        "amplitude"
+      ],
+      "title": "ResponseTable",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Shared static panel and per-position controller over a verified city analysis.",
+  "properties": {
+    "schema_id": {
+      "const": "deeptelecom-city-ris-v1",
+      "default": "deeptelecom-city-ris-v1",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "ris": {
+      "$ref": "#/$defs/RISPanel"
+    },
+    "scenario": {
+      "default": "raw",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,39}$",
+      "title": "Scenario",
+      "type": "string"
+    },
+    "control": {
+      "default": "configured",
+      "enum": [
+        "configured",
+        "optimal",
+        "band_power"
+      ],
+      "title": "Control",
+      "type": "string"
+    },
+    "update_every": {
+      "default": 1,
+      "maximum": 256,
+      "minimum": 1,
+      "title": "Update Every",
+      "type": "integer"
+    },
+    "latency_frames": {
+      "default": 0,
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Latency Frames",
+      "type": "integer"
+    },
+    "aperture_factor": {
+      "default": 1,
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Aperture Factor",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "ris"
+  ],
+  "title": "CityRISPlan",
+  "type": "object"
+}

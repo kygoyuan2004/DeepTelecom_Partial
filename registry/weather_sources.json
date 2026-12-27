@@ -1,0 +1,149 @@
+{
+  "source": "https://github.com/kygoyuan2004/DeepTelecom_Partial",
+  "revision": "9fee67c697d0981891e4e08631d59608c016788e",
+  "code_license": "Apache-2.0",
+  "digest": "SHA-256 over LF normalized source",
+  "files": {
+    "generator/config/etoile.yaml": "7cd029d6d6a0205b690beb12e175ffd45d1aefd29a0a59630ef022dfe1b2e20e",
+    "generator/config/weather-rain25.json": "ec1ae5154ad5dae8270c97ab37e83e75fb3c4d85546b67237177e182cfbb99d1",
+    "generator/environment.yml": "4725c42eabe25f233f5d030599e701daf7b404b88f86df4a2ee45511eb171bb5",
+    "generator/requirements-weather.txt": "80d7117cb3d4c7f87a8f951d64e15b5b9a747eb3b13bca594d108cdb063d8340",
+    "generator/requirements.txt": "6d2674ad436c57dab63e3ca5bceeb20ec2906c029c2755766b49dab463501b17",
+    "generator/src/build_rt_uav_stft_dataset.py": "66c804064f38eaec8024b1d82a5adc4cb18ec66272fe763860ff9a4f1b3c376d",
+    "generator/src/metadata_utils.py": "dc2beb82f31c66f0349e476d00d670b8453386bf1c4472e7d99e3e85c563a20b",
+    "generator/src/motion_utils.py": "51c37c2c7b01eeea400526cf1989e8c03717e93346b0217912a81bdc5faa3613",
+    "generator/src/stft_utils.py": "b44a00119674752e8f6664f41c527de5c958c72e87a600caa6f8b1673df05750",
+    "generator/src/verify_uav_kinematics.py": "f28c85e4ca43a4d0fe026a78e790c496d36d6aba80753a67013bbb6582bc71fc",
+    "generator/src/weather/__init__.py": "911568dcaff2390a84d0e3ce418497bf1a38646d9383271b8175407864e1106e",
+    "generator/src/weather/_spectra.py": "4ce46952d43af40c0e3ec92e983bbb8abf1d7836c4c3c2b4481b2259437200fe",
+    "generator/src/weather/_units.py": "ea81779c06168cb3705959f79aea4d5ea4b19e4755d4b55c39d4f7faa9305ec2",
+    "generator/src/weather/config.py": "9b351f39c3fd51568d5a12bf63327c1c0c2b26f0d02e8d2b1c660219f5de1c62",
+    "generator/src/weather/fog.py": "9189ab16ed82b271fb72c40de20422864533e54f605333e45899316b4c2a0f29",
+    "generator/src/weather/gas.py": "297cee9a26ab53bc5601199fa6b7157aad4f179af81806b9c3298442a6d7fd3d",
+    "generator/src/weather/generation.py": "6290db39dc5cea12a4617590f1be5e733113d2f9329bb1391e8a16cacd8ee2c9",
+    "generator/src/weather/model.py": "21a7341cffa39bc3e9fbad0d37a4b8586985f857a7022ee2a0b99cac2dd02b7c",
+    "generator/src/weather/rain.py": "3351dc74cec37f305e1a3ed9185b95d0f571b0066f23faff471d6aa698522a91",
+    "generator/src/weather/sionna_adapter.py": "970b11b8e4bde108164f364a9e437e416b3f34f884a698520df718ace7068d34",
+    "generator/src/weather/tests/__init__.py": "d3622b8cc252d5eb7151c7f4d4fe34f3ecedd7c7cca6fcae93fa029a7237b357",
+    "generator/src/weather/tests/test_adapter.py": "391b6a9a64f70387c3b6ff7c6c592fb7ebe3d4dc0e13e4d90f5fe7ecf4d14275",
+    "generator/src/weather/tests/test_generator.py": "3ddb33158d7939a45d0ffd28d68006f861ed52e7732ccfb40819561aa7187241",
+    "generator/src/weather/tests/test_physics.py": "23622762a367a32e4630e3c1b9db2b42ab75b677420910b4decb051c066e8df0",
+    "generator/src/weather/tests/test_validation.py": "00296614ff123e9f800b10a80ac961340c015af1311a0f9e57a6cef00d4f47b3",
+    "generator/src/weather/validation.py": "f43c11f7de3a6b5cc327abdd719851b1cdd1c2b05b2a1b81a3969288755ab8ba",
+    "generator/THIRD_PARTY_NOTICES.md": "2866cb4a20fbbc797a4b9d6867bb812056b4876bdf70436000ba7d633d752138"
+  },
+  "standalone_weather": {
+    "__init__.py": {
+      "sha256": "911568dcaff2390a84d0e3ce418497bf1a38646d9383271b8175407864e1106e",
+      "same_as_partial": true
+    },
+    "_spectra.py": {
+      "sha256": "4ce46952d43af40c0e3ec92e983bbb8abf1d7836c4c3c2b4481b2259437200fe",
+      "same_as_partial": true
+    },
+    "_units.py": {
+      "sha256": "ea81779c06168cb3705959f79aea4d5ea4b19e4755d4b55c39d4f7faa9305ec2",
+      "same_as_partial": true
+    },
+    "config.py": {
+      "sha256": "9b351f39c3fd51568d5a12bf63327c1c0c2b26f0d02e8d2b1c660219f5de1c62",
+      "same_as_partial": true
+    },
+    "experiments/__init__.py": {
+      "sha256": "c44def60c4eae90d5d615a7aeb54a65000177a2b9a9920d350f6f023085babd6",
+      "same_as_partial": false
+    },
+    "experiments/__main__.py": {
+      "sha256": "f400e86d52375b68da0fb7a308d9b698d7877cdb32d070a7ce2a88308263d8c4",
+      "same_as_partial": false
+    },
+    "experiments/benchmark.py": {
+      "sha256": "91a93b66f90706bf17a48abeb03c59c903b6e4e1b7042585411b5cb690c628c0",
+      "same_as_partial": false
+    },
+    "experiments/common.py": {
+      "sha256": "84a1b014bd480c6002054bf0388164dab554ae4b64493442882356eeaf964b05",
+      "same_as_partial": false
+    },
+    "experiments/controlled.py": {
+      "sha256": "9aa99226061285d82b919542361d553383f3d2c0dc8f8792bb288f1370541f68",
+      "same_as_partial": false
+    },
+    "experiments/coverage.py": {
+      "sha256": "5fc8d2106a907e1b9cab52ad044c325922f1ef02afbc17a85c0943e2780fa8a1",
+      "same_as_partial": false
+    },
+    "experiments/coverage_plots.py": {
+      "sha256": "d7cc480541849a3d54905c959cc61ad19f703d4b25c813b741df733d849b5e9f",
+      "same_as_partial": false
+    },
+    "experiments/curves.py": {
+      "sha256": "9497110eaaa15704b7fc059efc874cce21af389e4b4ac552d64d529589763832",
+      "same_as_partial": false
+    },
+    "experiments/digitize.py": {
+      "sha256": "fe173742f392b356bf1965feb166576d5463e75c961e0d2cc1ab7fecc62d6762",
+      "same_as_partial": false
+    },
+    "experiments/uav.py": {
+      "sha256": "92cf2c668b2a0bafdfc91674b678eee3a80b34b2f635369022ba68de0e720328",
+      "same_as_partial": false
+    },
+    "experiments/validation.py": {
+      "sha256": "1b550a8692329c880433fc872bb28a1e01b40cf858b459995350012664aa3139",
+      "same_as_partial": false
+    },
+    "fog.py": {
+      "sha256": "9189ab16ed82b271fb72c40de20422864533e54f605333e45899316b4c2a0f29",
+      "same_as_partial": true
+    },
+    "gas.py": {
+      "sha256": "297cee9a26ab53bc5601199fa6b7157aad4f179af81806b9c3298442a6d7fd3d",
+      "same_as_partial": true
+    },
+    "model.py": {
+      "sha256": "21a7341cffa39bc3e9fbad0d37a4b8586985f857a7022ee2a0b99cac2dd02b7c",
+      "same_as_partial": true
+    },
+    "Professor_Summary.md": {
+      "sha256": "fd7edd75223b0275795a42a4188fa11e4e175e6bdc6f66d414f00e9bbf675e31",
+      "same_as_partial": false
+    },
+    "rain.py": {
+      "sha256": "3351dc74cec37f305e1a3ed9185b95d0f571b0066f23faff471d6aa698522a91",
+      "same_as_partial": true
+    },
+    "run.py": {
+      "sha256": "7f32aaacfc9e2d98b26cc50d529c9e8e63ba8e7a1884f85a50f0bfb7cb5acd69",
+      "same_as_partial": false
+    },
+    "sionna_adapter.py": {
+      "sha256": "ed084d79b7b56a47f6559fe8de53f276e9369e86e3f278fdaa6bf3073d5db57d",
+      "same_as_partial": false
+    },
+    "tests/test_adapter.py": {
+      "sha256": "0a4dac9552253776aef5677d4e02b7086bb9b5cc61fcb621a0a9297275ab5738",
+      "same_as_partial": false
+    },
+    "tests/test_history.py": {
+      "sha256": "29ae2b0dfed5f59392677eb86df04e8bd853bd96d55063df0235d94643b389a5",
+      "same_as_partial": false
+    },
+    "tests/test_physics.py": {
+      "sha256": "23622762a367a32e4630e3c1b9db2b42ab75b677420910b4decb051c066e8df0",
+      "same_as_partial": true
+    },
+    "tests/test_uav.py": {
+      "sha256": "cb9c9a08ec71041200ad3e0fea0519b1bc9bdfbaa222cf2b74b25386b3be53b9",
+      "same_as_partial": false
+    },
+    "tests/test_validation.py": {
+      "sha256": "579cfc11c7d979791f61b3879221c173dc1d5a386ec49beb51953f5b62775d7a",
+      "same_as_partial": false
+    },
+    "verify.py": {
+      "sha256": "c37a124cc846126964b16b4596b45aea7786ead6149d18098fbcd8ebace69947",
+      "same_as_partial": false
+    }
+  }
+}
