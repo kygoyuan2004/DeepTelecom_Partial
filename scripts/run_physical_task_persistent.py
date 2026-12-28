@@ -38,7 +38,12 @@ def _contracts(manifest: Path, cycle: int, device: str) -> list[PhysicalTaskCont
     base = default_contracts(manifest)
     variants = {
         "channel_estimation": {"nfft": (128, 256, 512)[cycle % 3]},
-        "localization": {"weight_exponent": (0.5, 1.0, 1.5)[cycle % 3]},
+        "localization": {
+            "method": "hybrid_geometry",
+            "height_prior_m": 1.5,
+            "weight_exponent": 1.0,
+            "range_bias_db": (-3.0, 0.0, 3.0)[cycle % 3],
+        },
         "beamforming": {"power_budget": (0.5, 1.0, 2.0)[cycle % 3]},
     }
     result = []

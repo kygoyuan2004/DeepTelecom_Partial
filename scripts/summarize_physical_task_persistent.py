@@ -29,6 +29,12 @@ def _rows(root: Path):
             "localization_uncertainty_mean_m": _mean(
                 [r.get("uncertainty_radius_m") for r in localization]
             ),
+            "localization_range_residual_mean_m": _mean(
+                [r.get("range_residual_rms_m") for r in localization]
+            ),
+            "localization_geometry_condition_mean": _mean(
+                [r.get("geometry_condition_number") for r in localization]
+            ),
             "beamforming_gain_mean_db": _mean([r.get("beamforming_gain_db") for r in beamforming]),
         }
 
@@ -54,6 +60,18 @@ def summarize(root: Path):
         "channel_cfr_nmse_max": _max(row["channel_cfr_nmse_mean"] for row in rows),
         "localization_error_min_m": _min(row["localization_error_mean_m"] for row in rows),
         "localization_error_max_m": _max(row["localization_error_mean_m"] for row in rows),
+        "localization_range_residual_min_m": _min(
+            row["localization_range_residual_mean_m"] for row in rows
+        ),
+        "localization_range_residual_max_m": _max(
+            row["localization_range_residual_mean_m"] for row in rows
+        ),
+        "localization_geometry_condition_min": _min(
+            row["localization_geometry_condition_mean"] for row in rows
+        ),
+        "localization_geometry_condition_max": _max(
+            row["localization_geometry_condition_mean"] for row in rows
+        ),
         "beamforming_gain_min_db": _min(row["beamforming_gain_mean_db"] for row in rows),
         "beamforming_gain_max_db": _max(row["beamforming_gain_mean_db"] for row in rows),
         "rows": rows,
@@ -78,6 +96,8 @@ def summarize(root: Path):
         f"- Rollback failures: {summary['rollback_failures']}",
         f"- Channel CFR NMSE range: {summary['channel_cfr_nmse_min']} to {summary['channel_cfr_nmse_max']}",
         f"- Localization error range: {summary['localization_error_min_m']} m to {summary['localization_error_max_m']} m",
+        f"- Localization range residual: {summary['localization_range_residual_min_m']} m to {summary['localization_range_residual_max_m']} m",
+        f"- Localization geometry condition number: {summary['localization_geometry_condition_min']} to {summary['localization_geometry_condition_max']}",
         f"- Beamforming gain range: {summary['beamforming_gain_min_db']} dB to {summary['beamforming_gain_max_db']} dB",
         "- Physical validation: unvalidated",
         "",

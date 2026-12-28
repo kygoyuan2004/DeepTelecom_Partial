@@ -101,3 +101,28 @@ def test_persistent_physical_scheduler_runs_three_task_types(tmp_path):
     assert (out / "channel_estimation-point-001" / "channel_estimation.npz").is_file()
     assert (out / "localization-point-002" / "localization.npz").is_file()
     assert (out / "beamforming-point-001" / "beamforming.npz").is_file()
+
+
+def test_hybrid_geometry_localization_exposes_range_residuals(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    out = tmp_path / "geometry"
+    from deeptelecom.physical_task import PhysicalObservation, PhysicalTaskScheduler
+
+    observation = PhysicalObservation.from_manifest(manifest)
+    contract = PhysicalTaskContract(
+        task_id="geometry-point-001",
+        task_type="localization",
+        agent_role="localization_agent",
+        input_manifest=str(observation.manifest_path),
+        input_sha256=observation.manifest_sha256,
+        receiver_id="point-001",
+        exclusive=False,
+        parameters={"method": "hybrid_geometry", "height_prior_m": 1.5},
+    )
+    schedule = PhysicalTaskScheduler(
+        manifest, out, expected_sha256=observation.manifest_sha256
+    ).run([contract])
+    metrics = schedule["results"][0]["metrics"]
+    assert metrics["method"] == "hybrid_range_geometry"
+    assert metrics["range_residual_rms_m"] >= 0
+    assert metrics["geometry_condition_number"] > 1

@@ -268,13 +268,75 @@ class LocalizationAdapter:
             raise ValueError("weight_exponent must be in (0, 4]")
         weights = np.power(np.maximum(powers, np.finfo(float).tiny), exponent)
         weights = weights / max(float(weights.sum()), np.finfo(float).tiny)
-        estimate = np.sum(weights[:, None] * tx_positions, axis=0)
+        method = str(contract.parameters.get("method", "power_centroid"))
+        range_estimates = None
+        range_residuals = None
+        condition_number = None
+        height_prior = None
+        if method == "hybrid_geometry":
+            # Convert received power into a free-space range prior, then fit a
+            # position to all anchor ranges.  This is a calibrated baseline,
+            # not a claim that multipath power is an exact range measurement.
+            from scipy.optimize import least_squares
+
+            frequency = float(np.asarray(obs.arrays.get("frequency_hz", 3.5e9)).reshape(-1)[0])
+            if frequency <= 0:
+                raise ValueError("frequency_hz must be positive for geometry localization")
+            wavelength = 299_792_458.0 / frequency
+            tx_power_dbm = np.asarray(obs.arrays.get("tx_power_dbm", np.zeros(len(tx_positions))))
+            tx_power_mw = np.power(10.0, tx_power_dbm / 10.0)
+            range_estimates = wavelength / (4.0 * np.pi) * np.sqrt(
+                tx_power_mw / np.maximum(powers, np.finfo(float).tiny)
+            )
+            range_bias_db = _finite_number(
+                contract.parameters.get("range_bias_db", 0.0), "range_bias_db"
+            )
+            if abs(range_bias_db) > 20:
+                raise ValueError("range_bias_db must be in [-20, 20]")
+            range_estimates *= 10.0 ** (range_bias_db / 20.0)
+            height_prior = _finite_number(
+                contract.parameters.get("height_prior_m", 1.5), "height_prior_m"
+            )
+            centroid_xy = np.sum(weights[:, None] * tx_positions[:, :2], axis=0)
+            starts = [centroid_xy, np.mean(tx_positions[:, :2], axis=0)]
+            starts.extend(tx_positions[:, :2])
+            solutions = []
+            for start in starts:
+                def residual(xy):
+                    point = np.column_stack(
+                        [
+                            np.full(len(tx_positions), xy[0]),
+                            np.full(len(tx_positions), xy[1]),
+                            np.full(len(tx_positions), height_prior),
+                        ]
+                    )
+                    return np.linalg.norm(point - tx_positions, axis=1) - range_estimates
+
+                fit = least_squares(residual, start, max_nfev=256)
+                solutions.append(fit)
+            fit = min(
+                solutions,
+                key=lambda item: (
+                    float(np.sum(item.fun**2)),
+                    float(np.linalg.norm(item.x - centroid_xy)),
+                ),
+            )
+            estimate = np.asarray([fit.x[0], fit.x[1], height_prior], dtype=float)
+            range_residuals = np.asarray(fit.fun, dtype=float)
+            singular = np.linalg.svd(np.asarray(fit.jac), compute_uv=False)
+            condition_number = float(singular[0] / max(singular[-1], np.finfo(float).tiny))
+            method_name = "hybrid_range_geometry"
+        elif method == "power_centroid":
+            estimate = np.sum(weights[:, None] * tx_positions, axis=0)
+            method_name = "received_power_weighted_centroid"
+        else:
+            raise ValueError("unknown localization method")
         error = float(np.linalg.norm(estimate - rx_positions[receiver]))
         uncertainty = float(
             np.sqrt(np.sum(weights * np.sum((tx_positions - estimate) ** 2, axis=1)))
         )
         metrics = {
-            "method": "received_power_weighted_centroid",
+            "method": method_name,
             "receiver_id": contract.receiver_id,
             "anchor_count": int(len(tx_positions)),
             "estimated_position_m": estimate.tolist(),
@@ -283,6 +345,16 @@ class LocalizationAdapter:
             "weights": weights.tolist(),
             "label_source": "rx_m_for_simulation_diagnostic",
         }
+        if range_estimates is not None:
+            metrics.update(
+                {
+                    "range_estimates_m": range_estimates.tolist(),
+                    "range_residuals_m": range_residuals.tolist(),
+                    "range_residual_rms_m": float(np.sqrt(np.mean(range_residuals**2))),
+                    "height_prior_m": height_prior,
+                    "geometry_condition_number": condition_number,
+                }
+            )
         artifact = out / "localization.npz"
         np.savez_compressed(
             artifact,
@@ -290,6 +362,12 @@ class LocalizationAdapter:
             estimated_position_m=estimate,
             anchor_positions_m=tx_positions,
             anchor_weights=weights,
+            range_estimates_m=np.asarray(
+                range_estimates if range_estimates is not None else np.zeros(len(tx_positions))
+            ),
+            range_residuals_m=np.asarray(
+                range_residuals if range_residuals is not None else np.zeros(len(tx_positions))
+            ),
         )
         return metrics, [artifact]
 
