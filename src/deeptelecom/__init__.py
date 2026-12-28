@@ -98,6 +98,7 @@ from .ris_calibration import probe as ris_probe
 from .ris_codebook import scan_codebook
 from .ris_config import ResponseTable
 from .ris_coverage import CoverageGrid, coverage, verify_map
+from .scene_import import import_scene_package, verify_scene_import
 from .ris_csi import CSIProfile, CSISweep, fit_csi
 from .ris_estimation import CSIEstimator, compare_estimators, fit_estimator, verify_estimator
 from .ris_flight import PanelTrack, flight_channel
@@ -268,6 +269,8 @@ __all__ = [
     "link_observables",
     "optimize_ris",
     "optimize_ris_band",
+    "import_scene_package",
+    "verify_scene_import",
 ]
 from .bundle import (
     DatasetBundle,
