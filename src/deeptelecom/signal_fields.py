@@ -76,6 +76,9 @@ def links(c, raw):
         2j * np.pi * frequencies * pad / fs
     )
     return dict(
+        toa_s=toa_s,
+        tdoa_s=toa_s - toa_s[:, :1],
+        toa_valid=toa_valid,
         taps=taps,
         tap_delay_s=(np.arange(size + 1) - pad) / fs,
         frequency_offset_hz=frequencies,
@@ -155,9 +158,6 @@ def observe(c, channel_data):
         )
     shift = c.half_width if c.kernel == "sinc" else 0
     d.update(
-        toa_s=toa_s,
-        tdoa_s=toa_s - toa_s[:, :1],
-        toa_valid=toa_valid,
         source_prefix=raw,
         payload=payload,
         tx_power_dbm=power,
