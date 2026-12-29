@@ -175,3 +175,10 @@ PYTHONPATH=src python scripts/run_localization_toa_tdoa_persistent.py \
   --duration-hours 1 \
   --interval-s 60
 ```
+
+Summarize a completed sweep with
+
+```bash
+PYTHONPATH=src python scripts/summarize_localization_toa_tdoa_persistent.py \
+  /path/to/runs/localization-toa-tdoa-persistent
+```
