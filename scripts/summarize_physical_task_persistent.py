@@ -18,6 +18,8 @@ def _rows(root: Path):
         beamforming = [r["metrics"] for r in rows if r.get("task_type") == "beamforming"]
         ofdm = [r["metrics"] for r in rows if r.get("task_type") == "ofdm_diagnostics"]
         mimo = [r["metrics"] for r in rows if r.get("task_type") == "mimo_csi"]
+        toa = [r["metrics"] for r in rows if r.get("task_type") == "localization_toa"]
+        tdoa = [r["metrics"] for r in rows if r.get("task_type") == "localization_tdoa"]
         ofdm_sources = [source for item in ofdm for source in item.get("sources", [])]
         yield {
             "cycle": path.parent.name,
@@ -44,6 +46,10 @@ def _rows(root: Path):
                 [r.get("spectral_flatness_mean") for r in ofdm_sources]
             ),
             "mimo_condition_mean": _mean([r.get("condition_number") for r in mimo]),
+            "toa_position_error_mean_m": _mean([r.get("position_error_m") for r in toa]),
+            "toa_residual_mean_m": _mean([r.get("residual_rms_m") for r in toa]),
+            "tdoa_position_error_mean_m": _mean([r.get("position_error_m") for r in tdoa]),
+            "tdoa_residual_mean_m": _mean([r.get("residual_rms_m") for r in tdoa]),
         }
 
 
@@ -88,6 +94,10 @@ def summarize(root: Path):
         "ofdm_spectral_flatness_max": _max(row["ofdm_spectral_flatness_mean"] for row in rows),
         "mimo_condition_min": _min(row["mimo_condition_mean"] for row in rows),
         "mimo_condition_max": _max(row["mimo_condition_mean"] for row in rows),
+        "toa_position_error_min_m": _min(row["toa_position_error_mean_m"] for row in rows),
+        "toa_position_error_max_m": _max(row["toa_position_error_mean_m"] for row in rows),
+        "tdoa_position_error_min_m": _min(row["tdoa_position_error_mean_m"] for row in rows),
+        "tdoa_position_error_max_m": _max(row["tdoa_position_error_mean_m"] for row in rows),
         "rows": rows,
         "physical_validation": "unvalidated",
     }
@@ -116,6 +126,8 @@ def summarize(root: Path):
         f"- OFDM PAPR mean range: {summary['ofdm_papr_min_db']} dB to {summary['ofdm_papr_max_db']} dB",
         f"- OFDM spectral flatness range: {summary['ofdm_spectral_flatness_min']} to {summary['ofdm_spectral_flatness_max']}",
         f"- CSI condition number range: {summary['mimo_condition_min']} to {summary['mimo_condition_max']}",
+        f"- TOA position error range: {summary['toa_position_error_min_m']} m to {summary['toa_position_error_max_m']} m",
+        f"- TDOA position error range: {summary['tdoa_position_error_min_m']} m to {summary['tdoa_position_error_max_m']} m",
         "- Physical validation: unvalidated",
         "",
     ]
