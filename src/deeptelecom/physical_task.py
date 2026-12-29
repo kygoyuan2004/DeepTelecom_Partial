@@ -530,6 +530,17 @@ def _timing_result_metrics(
     return metrics
 
 
+def _timing_solver_options(contract: PhysicalTaskContract) -> tuple[str, float]:
+    """Read a bounded SciPy least-squares loss from a timing contract."""
+    loss = str(contract.parameters.get("robust_loss", "linear"))
+    if loss not in {"linear", "soft_l1", "huber", "cauchy", "arctan"}:
+        raise ValueError("robust_loss must be linear, soft_l1, huber, cauchy or arctan")
+    f_scale = _finite_number(contract.parameters.get("robust_f_scale_m", 1.0), "robust_f_scale_m")
+    if f_scale <= 0:
+        raise ValueError("robust_f_scale_m must be positive")
+    return loss, f_scale
+
+
 class ToaLocalizationAdapter:
     """Nonlinear least-squares TOA localization with an estimated clock bias."""
 
@@ -543,6 +554,7 @@ class ToaLocalizationAdapter:
         c_m_s = _finite_number(contract.parameters.get("c_m_s", 299_792_458.0), "c_m_s")
         if c_m_s <= 0:
             raise ValueError("c_m_s must be positive")
+        loss, f_scale = _timing_solver_options(contract)
         estimate_clock = bool(contract.parameters.get("estimate_clock_bias", True))
         centroid = np.mean(positions[:, :2], axis=0)
         if dimension == 2:
@@ -568,7 +580,16 @@ class ToaLocalizationAdapter:
             bias = float(x[-1]) if estimate_clock else 0.0
             return (np.linalg.norm(positions - p, axis=1) / c_m_s + bias - toa) * c_m_s
 
-        fit = least_squares(residual, x0, max_nfev=512, xtol=1e-14, ftol=1e-14, gtol=1e-14)
+        fit = least_squares(
+            residual,
+            x0,
+            loss=loss,
+            f_scale=f_scale,
+            max_nfev=512,
+            xtol=1e-14,
+            ftol=1e-14,
+            gtol=1e-14,
+        )
         estimate = point(fit.x)
         residual_m = residual(fit.x)
         metrics = _timing_result_metrics(
@@ -576,12 +597,19 @@ class ToaLocalizationAdapter:
             contract,
             estimate,
             residual_m,
-            method="toa_nonlinear_least_squares",
+            method="toa_nonlinear_least_squares" if loss == "linear" else f"toa_robust_{loss}",
             anchor_positions=positions,
             dimension=dimension,
             clock_bias_s=float(fit.x[-1]) if estimate_clock else None,
         )
-        metrics.update({"speed_of_light_m_s": c_m_s, "estimate_clock_bias": estimate_clock})
+        metrics.update(
+            {
+                "speed_of_light_m_s": c_m_s,
+                "estimate_clock_bias": estimate_clock,
+                "solver_loss": loss,
+                "robust_f_scale_m": f_scale,
+            }
+        )
         artifact = out / "localization_toa.json"
         artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         return metrics, [artifact]
@@ -600,6 +628,7 @@ class TdoaLocalizationAdapter:
         c_m_s = _finite_number(contract.parameters.get("c_m_s", 299_792_458.0), "c_m_s")
         if c_m_s <= 0:
             raise ValueError("c_m_s must be positive")
+        loss, f_scale = _timing_solver_options(contract)
         reference = int(contract.parameters.get("reference_anchor", 0))
         if reference < 0 or reference >= len(positions):
             raise ValueError("reference_anchor is outside the anchor list")
@@ -622,7 +651,16 @@ class TdoaLocalizationAdapter:
             distances = np.linalg.norm(positions - p, axis=1)
             return (distances[indices] - distances[reference]) - c_m_s * measured
 
-        fit = least_squares(residual, start[:dimension], max_nfev=512, xtol=1e-14, ftol=1e-14, gtol=1e-14)
+        fit = least_squares(
+            residual,
+            start[:dimension],
+            loss=loss,
+            f_scale=f_scale,
+            max_nfev=512,
+            xtol=1e-14,
+            ftol=1e-14,
+            gtol=1e-14,
+        )
         estimate = point(fit.x)
         residual_m = residual(fit.x)
         metrics = _timing_result_metrics(
@@ -630,11 +668,20 @@ class TdoaLocalizationAdapter:
             contract,
             estimate,
             residual_m,
-            method="tdoa_reference_nonlinear_least_squares",
+            method="tdoa_reference_nonlinear_least_squares"
+            if loss == "linear"
+            else f"tdoa_robust_{loss}",
             anchor_positions=positions,
             dimension=dimension,
         )
-        metrics.update({"speed_of_light_m_s": c_m_s, "reference_anchor": reference})
+        metrics.update(
+            {
+                "speed_of_light_m_s": c_m_s,
+                "reference_anchor": reference,
+                "solver_loss": loss,
+                "robust_f_scale_m": f_scale,
+            }
+        )
         artifact = out / "localization_tdoa.json"
         artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         return metrics, [artifact]

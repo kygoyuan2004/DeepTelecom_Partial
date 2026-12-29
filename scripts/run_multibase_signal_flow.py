@@ -29,6 +29,22 @@ def main(argv=None) -> int:
         type=Path,
         help="Run live TOA/TDOA physical tasks into this separate output directory",
     )
+    parser.add_argument(
+        "--robust-localization-out",
+        type=Path,
+        help="Run clock-noise-NLOS linear versus robust TOA/TDOA tasks",
+    )
+    parser.add_argument("--timing-noise-std-s", type=float, default=1.0e-9)
+    parser.add_argument("--clock-bias-ns", type=float, default=35.0)
+    parser.add_argument("--nlos-fraction", type=float, default=0.25)
+    parser.add_argument("--nlos-extra-ns", type=float, default=120.0)
+    parser.add_argument(
+        "--robust-loss",
+        choices=("soft_l1", "huber", "cauchy", "arctan"),
+        default="cauchy",
+    )
+    parser.add_argument("--robust-f-scale-m", type=float, default=0.2)
+    parser.add_argument("--timing-seed", type=int, default=20261229)
     args = parser.parse_args(argv)
     if not args.template:
         parser.error("--template is required for a multi-base-station run")
@@ -52,6 +68,22 @@ def main(argv=None) -> int:
             args.localization_out,
         )
         result = {**result, "localization": localization}
+    if args.robust_localization_out is not None:
+        from deeptelecom.robust_localization import run_robust_timing_experiment
+
+        robust_localization = run_robust_timing_experiment(
+            args.out / "manifest.json",
+            args.robust_localization_out,
+            noise_std_s=args.timing_noise_std_s,
+            clock_bias_ns=args.clock_bias_ns,
+            nlos_fraction=args.nlos_fraction,
+            nlos_extra_ns=args.nlos_extra_ns,
+            robust_loss=args.robust_loss,
+            robust_f_scale_m=args.robust_f_scale_m,
+            seed=args.timing_seed,
+        )
+        result = {**result, "robust_localization": robust_localization}
+    if args.localization_out is not None or args.robust_localization_out is not None:
         integrated_path = args.out / "integrated_result.json"
         result["integrated_result"] = str(integrated_path)
         integrated_path.write_text(

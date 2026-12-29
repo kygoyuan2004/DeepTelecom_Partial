@@ -260,3 +260,45 @@ def test_localization_auto_selects_toa_when_live_timing_is_available(tmp_path):
     metrics, _ = LocalizationAdapter.run(observation, contract, output)
     assert metrics["method"] == "toa_nonlinear_least_squares"
     assert metrics["position_error_m"] < 1e-5
+
+
+def test_timing_localization_accepts_robust_loss(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    from deeptelecom.physical_task import PhysicalObservation, PhysicalTaskContract, ToaLocalizationAdapter
+
+    observation = PhysicalObservation.from_manifest(manifest)
+    anchors = np.array(
+        [[0.0, 0.0, 10.0], [20.0, 0.0, 10.0], [0.0, 20.0, 10.0], [20.0, 20.0, 10.0]],
+        dtype=float,
+    )
+    observation.manifest["scene"]["transmitters"] = [
+        "bs-001",
+        "bs-002",
+        "bs-003",
+        "bs-004",
+    ]
+    observation.arrays["tx_m"] = anchors
+    target = observation.arrays["rx_m"][0]
+    toa = np.linalg.norm(anchors - target, axis=1) / 299_792_458.0
+    toa[-1] += 100e-9
+    contract = PhysicalTaskContract(
+        task_id="robust-point-001",
+        task_type="localization_toa",
+        agent_role="localization_agent",
+        input_manifest=str(observation.manifest_path),
+        input_sha256=observation.manifest_sha256,
+        receiver_id="point-001",
+        parameters={
+            "anchor_positions_m": anchors.tolist(),
+            "toa_s": toa.tolist(),
+            "dimension": 2,
+            "height_prior_m": float(target[2]),
+            "robust_loss": "cauchy",
+            "robust_f_scale_m": 0.2,
+        },
+    )
+    output = tmp_path / "robust"
+    output.mkdir()
+    metrics, _ = ToaLocalizationAdapter.run(observation, contract, output)
+    assert metrics["method"] == "toa_robust_cauchy"
+    assert metrics["solver_loss"] == "cauchy"
