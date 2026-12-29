@@ -312,7 +312,35 @@ class LocalizationAdapter:
             raise ValueError("weight_exponent must be in (0, 4]")
         weights = np.power(np.maximum(powers, np.finfo(float).tiny), exponent)
         weights = weights / max(float(weights.sum()), np.finfo(float).tiny)
-        method = str(contract.parameters.get("method", "power_centroid"))
+        method = str(contract.parameters.get("method", "auto"))
+        if method == "auto":
+            timing_valid = obs.arrays.get("toa_valid")
+            if (
+                len(tx_positions) >= 3
+                and obs.arrays.get("toa_s") is not None
+                and timing_valid is not None
+                and bool(np.asarray(timing_valid[receiver]).all())
+            ):
+                method = "toa"
+            elif (
+                len(tx_positions) >= 3
+                and obs.arrays.get("tdoa_s") is not None
+                and timing_valid is not None
+                and bool(np.asarray(timing_valid[receiver]).all())
+            ):
+                method = "tdoa"
+            else:
+                method = "power_centroid"
+        if method == "toa":
+            timing_contract = contract.model_copy(
+                update={"task_type": "localization_toa", "parameters": {**contract.parameters, "dimension": 2}}
+            )
+            return ToaLocalizationAdapter.run(obs, timing_contract, out)
+        if method == "tdoa":
+            timing_contract = contract.model_copy(
+                update={"task_type": "localization_tdoa", "parameters": {**contract.parameters, "dimension": 2}}
+            )
+            return TdoaLocalizationAdapter.run(obs, timing_contract, out)
         range_estimates = None
         range_residuals = None
         condition_number = None
@@ -1097,6 +1125,7 @@ def default_contracts(
             estimated_cost=0.1,
             exclusive=False,
             device="cpu",
+            parameters={"method": "auto"} if task_type == "localization" else {},
         )
         for receiver in obs.receivers
         for task_type in task_types

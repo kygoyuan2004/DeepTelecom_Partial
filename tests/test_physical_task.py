@@ -222,3 +222,41 @@ def test_toa_tdoa_multibase_localization_reduces_error(tmp_path):
     for row in schedule["results"]:
         assert row["metrics"]["anchor_count"] == 4
         assert row["metrics"]["position_error_m"] < 1e-5
+
+
+def test_localization_auto_selects_toa_when_live_timing_is_available(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    from deeptelecom.physical_task import PhysicalObservation, PhysicalTaskScheduler
+
+    observation = PhysicalObservation.from_manifest(manifest)
+    anchors = np.array(
+        [[0.0, 0.0, 10.0], [20.0, 0.0, 10.0], [0.0, 20.0, 10.0], [20.0, 20.0, 10.0]],
+        dtype=float,
+    )
+    target = observation.arrays["rx_m"][0]
+    toa = np.linalg.norm(anchors - target, axis=1) / 299_792_458.0 + 25e-9
+    observation.arrays["tx_m"] = anchors
+    observation.manifest["scene"]["transmitters"] = [
+        "bs-001",
+        "bs-002",
+        "bs-003",
+        "bs-004",
+    ]
+    observation.arrays["toa_s"] = toa.reshape(1, -1)
+    observation.arrays["toa_valid"] = np.ones((1, len(anchors)), dtype=bool)
+    contract = PhysicalTaskContract(
+        task_id="auto-point-001",
+        task_type="localization",
+        agent_role="localization_agent",
+        input_manifest=str(observation.manifest_path),
+        input_sha256=observation.manifest_sha256,
+        receiver_id="point-001",
+        parameters={"method": "auto", "height_prior_m": float(target[2])},
+    )
+    from deeptelecom.physical_task import LocalizationAdapter
+
+    output = tmp_path / "auto"
+    output.mkdir()
+    metrics, _ = LocalizationAdapter.run(observation, contract, output)
+    assert metrics["method"] == "toa_nonlinear_least_squares"
+    assert metrics["position_error_m"] < 1e-5

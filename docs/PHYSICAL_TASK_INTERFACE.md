@@ -18,7 +18,7 @@ agent proposal
 | Task type | Agent role | Baseline adapter | Main metrics |
 |---|---|---|---|
 | `channel_estimation` | `channel_agent` | pilot-recovered taps to CFR | tap NMSE, CFR NMSE |
-| `localization` | `localization_agent` | received-power centroid or hybrid range geometry | position error, range residual, geometry condition |
+| `localization` | `localization_agent` | automatic TOA/TDOA when valid timing exists, otherwise power/geometry baseline | position error, timing or range residual |
 | `beamforming` | `beamforming_agent` | wideband maximum-ratio transmission | beamforming gain, weight norm |
 | `signal_recovery` | `signal_agent` | compare recovered IQ with the known RFGPT payload | EVM RMS, NMSE |
 | `ber_estimation` | `signal_agent` | hard-decision QPSK sign-bit diagnostic | BER, bit errors |
