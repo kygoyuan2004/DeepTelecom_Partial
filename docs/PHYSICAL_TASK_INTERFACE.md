@@ -23,8 +23,13 @@ agent proposal
 | `signal_recovery` | `signal_agent` | compare recovered IQ with the known RFGPT payload | EVM RMS, NMSE |
 | `ber_estimation` | `signal_agent` | hard-decision QPSK sign-bit diagnostic | BER, bit errors |
 | `cir_diagnostics` | `channel_agent` | path-resolved CIR plausibility checks | finite values, ordered delays, delay spread |
+| `ofdm_diagnostics` | `signal_agent` | IQ FFT quality screen | PAPR, spectral flatness |
+| `mimo_csi` | `channel_agent` | frequency-domain CSI matrix summary | singular values, effective rank, condition number |
 
-These adapters are deterministic research baselines.  The results remain
+These adapters are deterministic research baselines.  The OFDM adapter is a
+quality diagnostic and does not claim a numerology-aware demodulator.  The
+current live manifest has one receiver antenna, so the MIMO CSI adapter records
+that its rank is structurally limited.  The results remain
 `physical_validation=unvalidated` until independent measurements or calibrated
 scenes are supplied.
 

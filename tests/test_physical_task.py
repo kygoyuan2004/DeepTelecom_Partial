@@ -153,3 +153,18 @@ def test_extended_signal_and_cir_tasks_run(tmp_path):
     assert (out / "cir_diagnostics-point-002" / "cir_diagnostics.json").is_file()
     metrics = schedule["results"][0]["metrics"]
     assert metrics["mean_evm_rms"] >= 0
+
+
+def test_ofdm_and_mimo_tasks_run(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    out = tmp_path / "extra"
+    schedule = run_persistent_physical_experiment(
+        manifest,
+        out,
+        task_types=("ofdm_diagnostics", "mimo_csi"),
+    )
+    assert len(schedule["results"]) == 4
+    assert all(row["status"] == "succeeded" for row in schedule["results"])
+    by_type = {row["task_type"]: row for row in schedule["results"]}
+    assert by_type["ofdm_diagnostics"]["metrics"]["source_count"] == 2
+    assert by_type["mimo_csi"]["metrics"]["transmitter_count"] == 2

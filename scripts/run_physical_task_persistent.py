@@ -35,7 +35,13 @@ def _append(path: Path, value: dict) -> None:
 
 
 _BASE_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
-_ALL_TASK_TYPES = _BASE_TASK_TYPES + ("signal_recovery", "ber_estimation", "cir_diagnostics")
+_ALL_TASK_TYPES = _BASE_TASK_TYPES + (
+    "signal_recovery",
+    "ber_estimation",
+    "cir_diagnostics",
+    "ofdm_diagnostics",
+    "mimo_csi",
+)
 
 
 def _contracts(
@@ -54,6 +60,8 @@ def _contracts(
         "signal_recovery": {"diagnostic": "known_payload"},
         "ber_estimation": {"detector": "qpsk_sign_bits"},
         "cir_diagnostics": {"check": "finite_ordered_delay"},
+        "ofdm_diagnostics": {"nfft": (64, 128, 256)[cycle % 3]},
+        "mimo_csi": {"summary": "singular_values"},
     }
     result = []
     for item in base:

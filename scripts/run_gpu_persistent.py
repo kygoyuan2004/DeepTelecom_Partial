@@ -199,6 +199,8 @@ def run(args: argparse.Namespace) -> int:
                     "signal_recovery",
                     "ber_estimation",
                     "cir_diagnostics",
+                    "ofdm_diagnostics",
+                    "mimo_csi",
                 ),
             )
             verification = verify_persistent_physical_run(physical_root)

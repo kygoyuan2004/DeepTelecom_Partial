@@ -40,6 +40,8 @@ _TASK_TYPES = (
     "signal_recovery",
     "ber_estimation",
     "cir_diagnostics",
+    "ofdm_diagnostics",
+    "mimo_csi",
 )
 _DEFAULT_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
 _ROLE_FOR_TASK = {
@@ -49,6 +51,8 @@ _ROLE_FOR_TASK = {
     "signal_recovery": "signal_agent",
     "ber_estimation": "signal_agent",
     "cir_diagnostics": "channel_agent",
+    "ofdm_diagnostics": "signal_agent",
+    "mimo_csi": "channel_agent",
 }
 _CAPABILITIES = frozenset(
     {"record_iq", "recover_iq", "estimate_channel", *_TASK_TYPES}
@@ -95,6 +99,8 @@ class PhysicalTaskContract(Strict):
         "signal_recovery",
         "ber_estimation",
         "cir_diagnostics",
+        "ofdm_diagnostics",
+        "mimo_csi",
     ]
     agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     input_manifest: str = Field(min_length=1, max_length=4096)
@@ -130,6 +136,8 @@ class PhysicalTaskResult(Strict):
         "signal_recovery",
         "ber_estimation",
         "cir_diagnostics",
+        "ofdm_diagnostics",
+        "mimo_csi",
     ]
     agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     status: Literal["succeeded", "rejected", "failed"]
@@ -598,6 +606,92 @@ class CirDiagnosticsAdapter:
         return metrics, [artifact]
 
 
+class OfdmDiagnosticsAdapter:
+    """Report waveform PAPR and spectral-flatness diagnostics per source.
+
+    This adapter intentionally does not claim successful OFDM demodulation. It
+    provides a deterministic signal-quality screen that can gate a later OFDM
+    receiver task when a numerology and pilot map are supplied.
+    """
+
+    task_type = "ofdm_diagnostics"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        receiver = _require_receiver(obs, contract)
+        recovered = obs.arrays.get("recovered")
+        if recovered is None or recovered.ndim != 3:
+            raise ValueError("OFDM diagnostics requires recovered IQ")
+        nfft = int(contract.parameters.get("nfft", min(64, recovered.shape[-1])))
+        if nfft < 2 or nfft > recovered.shape[-1]:
+            raise ValueError("nfft must be in [2, recovered sample count]")
+        rows = []
+        for source in range(recovered.shape[1]):
+            signal = np.asarray(recovered[receiver, source])
+            blocks = signal[: signal.size // nfft * nfft].reshape(-1, nfft)
+            power = np.mean(np.abs(blocks) ** 2, axis=1)
+            peak = np.max(np.abs(blocks) ** 2, axis=1)
+            papr = 10.0 * np.log10(np.maximum(peak, np.finfo(float).tiny) / np.maximum(power, np.finfo(float).tiny))
+            spectrum = np.abs(np.fft.fft(blocks, axis=-1)) ** 2 + np.finfo(float).tiny
+            flatness = np.exp(np.mean(np.log(spectrum), axis=-1)) / np.mean(spectrum, axis=-1)
+            rows.append(
+                {
+                    "transmitter_id": obs.transmitters[source],
+                    "blocks": int(blocks.shape[0]),
+                    "papr_db_mean": float(np.mean(papr)),
+                    "papr_db_p95": float(np.percentile(papr, 95)),
+                    "spectral_flatness_mean": float(np.mean(flatness)),
+                }
+            )
+        metrics = {
+            "method": "iq-fft-diagnostic",
+            "receiver_id": contract.receiver_id,
+            "nfft": nfft,
+            "source_count": len(rows),
+            "sources": rows,
+        }
+        artifact = out / "ofdm_diagnostics.json"
+        artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        return metrics, [artifact]
+
+
+class MimoCsiAdapter:
+    """Summarize the frequency-domain channel matrix and its conditioning."""
+
+    task_type = "mimo_csi"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        receiver = _require_receiver(obs, contract)
+        cfr = np.asarray(obs.arrays.get("fir_cfr", obs.arrays.get("ideal_cfr")))
+        if cfr.ndim != 3:
+            raise ValueError("MIMO CSI requires a receiver-by-transmitter CFR")
+        channel = cfr[receiver]
+        singular_values = []
+        ranks = []
+        for subcarrier in range(channel.shape[-1]):
+            values = np.linalg.svd(channel[:, subcarrier][None, :], compute_uv=False)
+            singular_values.append(values)
+            ranks.append(int(np.count_nonzero(values > np.max(values) * 1e-6)))
+        singular = np.asarray(singular_values, dtype=float)
+        max_sv = float(np.max(singular))
+        min_sv = float(np.min(singular))
+        metrics = {
+            "method": "frequency-domain-csi-singular-value-summary",
+            "receiver_id": contract.receiver_id,
+            "transmitter_count": int(channel.shape[0]),
+            "subcarrier_count": int(channel.shape[-1]),
+            "effective_rank_mean": float(np.mean(ranks)),
+            "singular_value_max": max_sv,
+            "singular_value_min": min_sv,
+            "condition_number": float(max_sv / max(min_sv, np.finfo(float).tiny)),
+            "rank_interpretation": "single-receiver channel matrix rank is inherently limited",
+        }
+        artifact = out / "mimo_csi.npz"
+        np.savez_compressed(artifact, receiver_id=np.asarray(contract.receiver_id), cfr=channel, singular_values=singular)
+        return metrics, [artifact]
+
+
 _ADAPTERS = {
     "channel_estimation": ChannelEstimationAdapter,
     "localization": LocalizationAdapter,
@@ -605,6 +699,8 @@ _ADAPTERS = {
     "signal_recovery": SignalRecoveryAdapter,
     "ber_estimation": BerEstimationAdapter,
     "cir_diagnostics": CirDiagnosticsAdapter,
+    "ofdm_diagnostics": OfdmDiagnosticsAdapter,
+    "mimo_csi": MimoCsiAdapter,
 }
 
 
