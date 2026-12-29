@@ -104,6 +104,11 @@ def configure(args):
         if not src:
             raise ValueError("explicit --scene-source is required for Bridge or persistent geometry")
         local = inspect_xml(src)
+        # A template with ``scene.id: local`` still needs the CLI-approved
+        # asset digest.  Keep its transmitter and receiver layout unchanged
+        # while pinning the selected XML geometry for validation and provenance.
+        if c.channel.scene.id == "local" and not profile:
+            c.channel.scene = c.channel.scene.model_copy(update={"asset_sha256": local.digest})
     elif src:
         from .agentic_gateway.sionna_gateway import public_scene
 

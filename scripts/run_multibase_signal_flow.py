@@ -24,6 +24,11 @@ def main(argv=None) -> int:
         default=4,
         help="Fail early unless the selected template contains this many base stations",
     )
+    parser.add_argument(
+        "--localization-out",
+        type=Path,
+        help="Run live TOA/TDOA physical tasks into this separate output directory",
+    )
     args = parser.parse_args(argv)
     if not args.template:
         parser.error("--template is required for a multi-base-station run")
@@ -39,6 +44,19 @@ def main(argv=None) -> int:
     if bindings != expected:
         parser.error(f"provide one --waveform TX=PATH for each transmitter: {sorted(expected)}")
     result = run(args)
+    if args.localization_out is not None:
+        from deeptelecom.localization_flow import run_live_toa_tdoa
+
+        localization = run_live_toa_tdoa(
+            args.out / "manifest.json",
+            args.localization_out,
+        )
+        result = {**result, "localization": localization}
+        integrated_path = args.out / "integrated_result.json"
+        result["integrated_result"] = str(integrated_path)
+        integrated_path.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 

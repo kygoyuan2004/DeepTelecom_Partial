@@ -9,9 +9,9 @@ function files = run_rfgpt_lte_waveform(output_root, count)
 if nargin < 2
     count = 1;
 end
-validateattributes(count, {'double'}, {'scalar','integer','>=',1,'<=',2});
+validateattributes(count, {'double'}, {'scalar','integer','>=',1,'<=',4});
 if nargin < 1 || isempty(output_root)
-    labels = {'lte-single','lte-pair'};
+    labels = {'lte-single','lte-pair','lte-triple','lte-four'};
     output_root = fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
         'outputs', 'v03', 'waveform-matlab', labels{count});
 end
@@ -85,12 +85,17 @@ for k = 1:count
     end
     samples{k} = double(record.y(:));
 end
-if count == 2
-    rho = abs(samples{1}' * samples{2}) / (norm(samples{1}) * norm(samples{2}));
-    if ~isfinite(rho) || rho >= 1 - 1e-7
-        error('DeepTelecom:Duplicate', 'The two RF-GPT outputs are proportional or invalid.');
+if count > 1
+    for a = 1:count
+        for b = a + 1:count
+            rho = abs(samples{a}' * samples{b}) / (norm(samples{a}) * norm(samples{b}));
+            if ~isfinite(rho) || rho >= 1 - 1e-7
+                error('DeepTelecom:Duplicate', ...
+                    'RF-GPT outputs %d and %d are proportional or invalid.', a, b);
+            end
+            fprintf('Absolute normalized inner product %d/%d %.12g\n', a, b, rho);
+        end
     end
-    fprintf('Absolute normalized inner product %.12g\n', rho);
 end
 fprintf('Validated %d RF-GPT UL_RMC recording(s) under %s\n', count, output_root);
 end
