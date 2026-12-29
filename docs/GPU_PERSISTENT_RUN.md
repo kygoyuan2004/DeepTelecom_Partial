@@ -1,5 +1,13 @@
 # GPU persistent experiment
 
+## Current status
+
+The local macOS host has no NVIDIA device and no Mitsuba CUDA variant, so the
+GPU experiment is intentionally deferred until the project is moved to the GPU
+server.  The local runner has recorded the preflight receipt and must not be
+interpreted as a completed GPU benchmark.  Once the server is available, run
+the command below with the server-side manifest and scene paths.
+
 The GPU runner is gated by a real NVIDIA preflight.  It refuses to label a
 CPU or Apple Metal run as a CUDA experiment.  The preflight requires
 `nvidia-smi` and the Mitsuba `cuda_ad_mono_polarized` variant.
