@@ -100,6 +100,7 @@ from .ris_config import ResponseTable
 from .ris_coverage import CoverageGrid, coverage, verify_map
 from .scene_import import import_scene_package, verify_scene_import
 from .scene_compiler import compile_scene_prompt, compile_scene_prompt_to_package
+from .scene_geometry import SceneGeometryError, convert_scene_geometry, gltf_to_mesh
 from .ris_csi import CSIProfile, CSISweep, fit_csi
 from .ris_estimation import CSIEstimator, compare_estimators, fit_estimator, verify_estimator
 from .ris_flight import PanelTrack, flight_channel
@@ -274,6 +275,9 @@ __all__ = [
     "verify_scene_import",
     "compile_scene_prompt",
     "compile_scene_prompt_to_package",
+    "SceneGeometryError",
+    "convert_scene_geometry",
+    "gltf_to_mesh",
 ]
 from .bundle import (
     DatasetBundle,

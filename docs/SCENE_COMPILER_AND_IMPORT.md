@@ -19,10 +19,12 @@ XML scene, metadata, and a nested `import_manifest/scene_import.json`.
 `scene-import-v1` accepts XML, GLB, glTF, OBJ, PLY, OSM XML, and OSM PBF
 packages.  It records SHA256 hashes and format-level facts.  GLB headers,
 glTF JSON counts, OBJ/PLY vertex counts, and OSM node/way counts plus WGS84
-bounding boxes are checked without requiring a mesh or map dependency.  A
-downstream Sionna worker remains responsible for geometry conversion and
-ray-tracing execution.  The importer records that execution as pending until
-the worker returns a receipt.
+bounding boxes are checked without requiring a mesh or map dependency.  The
+explicit geometry worker converts triangle GLB/glTF meshes and OSM XML
+building/highway ways to OBJ plus a Sionna XML scene.  This keeps conversion
+auditable and avoids silently replacing a missing mesh with an analytical
+channel.  OSM PBF, sparse glTF accessors, and non-triangle extensions remain
+delegated to an optional worker.
 
 ```bash
 PYTHONPATH=src python scripts/import_scene_package.py \
@@ -30,6 +32,19 @@ PYTHONPATH=src python scripts/import_scene_package.py \
   --source-system agentic-sionna \
   --out outputs/imported-scene
 ```
+
+To make a directly loadable Sionna scene from a single external geometry file,
+run the explicit conversion step.
+
+```bash
+PYTHONPATH=src python scripts/convert_scene_geometry.py \
+  /path/to/city.osm \
+  --out outputs/city-sionna \
+  --frequency-hz 5000000000
+```
+
+The conversion receipt is `geometry_conversion.json`, and the generated XML is
+`scene.xml` with OBJ meshes under `meshes/`.
 
 The scene compiler is intentionally deterministic.  An LLM can be placed in
 front of it later, but the physical worker receives the structured contract,
