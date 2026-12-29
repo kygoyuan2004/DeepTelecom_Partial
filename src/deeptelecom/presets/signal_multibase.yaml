@@ -1,0 +1,32 @@
+schema_id: deeptelecom-signal-v1
+channel:
+  scene:
+    id: local
+  radio:
+    frequency_hz: 3500000000
+    bandwidth_hz: 3000000
+    sample_rate_hz: 3840000
+    power_dbm: 0
+    subcarriers: 9
+  transmitters:
+    - {name: bs-001, position_m: [0, 0, 10]}
+    - {name: bs-002, position_m: [72, -18, 15]}
+    - {name: bs-003, position_m: [-36, 63, 12.5]}
+    - {name: bs-004, position_m: [108, 63, 12.5]}
+  receivers:
+    - {name: point-001, position_m: [40, 0, 1.5]}
+    - {name: point-002, position_m: [52, -8, 1.5]}
+  antenna: {pattern: dipole, polarization: V}
+  solver: {backend: sionna, device: cpu, samples: 30000, max_paths: 4096, max_depth: 2, deterministic: true}
+  propagation: {los: true, specular: true}
+  weather: {enabled: false}
+  outputs: [paths, cir, cfr, power]
+  seed: 41
+payload_samples: 256
+pilot_length: 256
+pilot_seed: 91
+waveform_seed: 42
+noise_seed: 20261227
+noise_std: 1.0e-7
+delay_limit: 32
+kernel: sinc

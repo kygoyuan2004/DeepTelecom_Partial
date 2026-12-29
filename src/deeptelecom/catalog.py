@@ -29,7 +29,7 @@ MOTION = ("motion/indoor", "motion/ris_fleet")
 
 
 def _resource(name):
-    if name not in (*PRESETS, *MOTION, *ANALYSIS, "radar", "signal", "signal_munich"):
+    if name not in (*PRESETS, *MOTION, *ANALYSIS, "radar", "signal", "signal_munich", "signal_multibase"):
         raise ValueError("unknown preset")
     return files("deeptelecom").joinpath("presets", *(name + ".yaml").split("/")).read_bytes()
 
@@ -40,7 +40,7 @@ def preset(name):
 
     if name in JOINT_PRESETS:
         return joint_preset(name)
-    if name in ("signal", "signal_munich"):
+    if name in ("signal", "signal_munich", "signal_multibase"):
         from .signals import parse_signal
 
         return parse_signal(_resource(name))
