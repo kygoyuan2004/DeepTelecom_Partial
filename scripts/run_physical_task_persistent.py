@@ -34,8 +34,14 @@ def _append(path: Path, value: dict) -> None:
         stream.flush()
 
 
-def _contracts(manifest: Path, cycle: int, device: str) -> list[PhysicalTaskContract]:
-    base = default_contracts(manifest)
+_BASE_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
+_ALL_TASK_TYPES = _BASE_TASK_TYPES + ("signal_recovery", "ber_estimation", "cir_diagnostics")
+
+
+def _contracts(
+    manifest: Path, cycle: int, device: str, task_types: tuple[str, ...]
+) -> list[PhysicalTaskContract]:
+    base = default_contracts(manifest, task_types=task_types)
     variants = {
         "channel_estimation": {"nfft": (128, 256, 512)[cycle % 3]},
         "localization": {
@@ -45,6 +51,9 @@ def _contracts(manifest: Path, cycle: int, device: str) -> list[PhysicalTaskCont
             "range_bias_db": (-3.0, 0.0, 3.0)[cycle % 3],
         },
         "beamforming": {"power_budget": (0.5, 1.0, 2.0)[cycle % 3]},
+        "signal_recovery": {"diagnostic": "known_payload"},
+        "ber_estimation": {"detector": "qpsk_sign_bits"},
+        "cir_diagnostics": {"check": "finite_ordered_delay"},
     }
     result = []
     for item in base:
@@ -82,7 +91,7 @@ def run(args: argparse.Namespace) -> int:
         "device": args.device,
         "duration_s": args.duration_hours * 3600,
         "interval_s": args.interval_s,
-        "task_types": ["channel_estimation", "localization", "beamforming"],
+        "task_types": list(args.task_types),
         "policy": "one immutable run per cycle, deterministic adapter baselines",
         "physical_validation": "unvalidated",
     }
@@ -95,7 +104,7 @@ def run(args: argparse.Namespace) -> int:
             run_dir = runs / f"cycle-{cycle:06d}"
             event = {"cycle": cycle, "started_utc": datetime.now(UTC).isoformat()}
             try:
-                contracts = _contracts(manifest, cycle, args.device)
+                contracts = _contracts(manifest, cycle, args.device, tuple(args.task_types))
                 schedule = PhysicalTaskScheduler(
                     manifest, run_dir, device=args.device, expected_sha256=observation.manifest_sha256
                 ).run(contracts)
@@ -148,7 +157,15 @@ def main(argv=None) -> int:
     parser.add_argument("--duration-hours", type=float, default=8.0)
     parser.add_argument("--interval-s", type=float, default=60.0)
     parser.add_argument("--device", choices=("cpu", "gpu"), default="cpu")
+    parser.add_argument(
+        "--task-type",
+        action="append",
+        choices=_ALL_TASK_TYPES,
+        dest="task_types",
+        help="Select task types. The default keeps the original three-task baseline.",
+    )
     args = parser.parse_args(argv)
+    args.task_types = args.task_types or list(_BASE_TASK_TYPES)
     if args.duration_hours <= 0 or args.interval_s <= 0:
         parser.error("duration-hours and interval-s must be positive")
     return run(args)
