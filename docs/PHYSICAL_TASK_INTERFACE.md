@@ -1,7 +1,7 @@
 # Unified physical task interface
 
-The repository now exposes `physical-task-v1` for three downstream physical
-layer tasks.  The interface binds every proposal to one verified
+The repository now exposes `physical-task-v1` for a growing set of downstream
+physical-layer tasks.  The interface binds every proposal to one verified
 `deeptelecom-signal-channel-v0` manifest.
 
 ```text
@@ -20,6 +20,9 @@ agent proposal
 | `channel_estimation` | `channel_agent` | pilot-recovered taps to CFR | tap NMSE, CFR NMSE |
 | `localization` | `localization_agent` | received-power centroid or hybrid range geometry | position error, range residual, geometry condition |
 | `beamforming` | `beamforming_agent` | wideband maximum-ratio transmission | beamforming gain, weight norm |
+| `signal_recovery` | `signal_agent` | compare recovered IQ with the known RFGPT payload | EVM RMS, NMSE |
+| `ber_estimation` | `signal_agent` | hard-decision QPSK sign-bit diagnostic | BER, bit errors |
+| `cir_diagnostics` | `channel_agent` | path-resolved CIR plausibility checks | finite values, ordered delays, delay spread |
 
 These adapters are deterministic research baselines.  The results remain
 `physical_validation=unvalidated` until independent measurements or calibrated
@@ -46,6 +49,19 @@ python -m deeptelecom physical-task run \
 
 python -m deeptelecom physical-task verify \
   /path/to/runs/physical-task-baseline
+```
+
+The extended signal and CIR tasks can be selected explicitly.  The default
+baseline remains the original three tasks so existing experiments keep the
+same contract count.
+
+```bash
+python -m deeptelecom physical-task run \
+  /path/to/signal/manifest.json \
+  --out /path/to/runs/physical-task-extended \
+  --task-type signal_recovery \
+  --task-type ber_estimation \
+  --task-type cir_diagnostics
 ```
 
 The output contains `plan.json`, `schedule.json`, `persistent_task.json`, one

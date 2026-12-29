@@ -33,9 +33,23 @@ from .scenes import canonical
 
 
 Hex = str
-_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
-_ROLES = ("channel_agent", "localization_agent", "beamforming_agent")
-_ROLE_FOR_TASK = dict(zip(_TASK_TYPES, _ROLES, strict=True))
+_TASK_TYPES = (
+    "channel_estimation",
+    "localization",
+    "beamforming",
+    "signal_recovery",
+    "ber_estimation",
+    "cir_diagnostics",
+)
+_DEFAULT_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
+_ROLE_FOR_TASK = {
+    "channel_estimation": "channel_agent",
+    "localization": "localization_agent",
+    "beamforming": "beamforming_agent",
+    "signal_recovery": "signal_agent",
+    "ber_estimation": "signal_agent",
+    "cir_diagnostics": "channel_agent",
+}
 _CAPABILITIES = frozenset(
     {"record_iq", "recover_iq", "estimate_channel", *_TASK_TYPES}
 )
@@ -74,8 +88,15 @@ class PhysicalTaskContract(Strict):
 
     schema_id: Literal["physical-task-v1"] = "physical-task-v1"
     task_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
-    task_type: Literal["channel_estimation", "localization", "beamforming"]
-    agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent"]
+    task_type: Literal[
+        "channel_estimation",
+        "localization",
+        "beamforming",
+        "signal_recovery",
+        "ber_estimation",
+        "cir_diagnostics",
+    ]
+    agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     input_manifest: str = Field(min_length=1, max_length=4096)
     input_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     receiver_id: str = Field(min_length=1, max_length=128)
@@ -102,8 +123,15 @@ class PhysicalTaskResult(Strict):
 
     schema_id: Literal["physical-task-result-v1"] = "physical-task-result-v1"
     task_id: str
-    task_type: Literal["channel_estimation", "localization", "beamforming"]
-    agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent"]
+    task_type: Literal[
+        "channel_estimation",
+        "localization",
+        "beamforming",
+        "signal_recovery",
+        "ber_estimation",
+        "cir_diagnostics",
+    ]
+    agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     status: Literal["succeeded", "rejected", "failed"]
     input_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     result_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -433,10 +461,150 @@ class BeamformingAdapter:
         return metrics, [artifact]
 
 
+class SignalRecoveryAdapter:
+    """Evaluate recovered base-station IQ against the known RFGPT payload."""
+
+    task_type = "signal_recovery"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        receiver = _require_receiver(obs, contract)
+        recovered = obs.arrays.get("recovered")
+        payload = obs.arrays.get("payload")
+        if recovered is None or payload is None:
+            raise ValueError("signal recovery requires recovered and payload arrays")
+        if recovered.ndim != 3 or payload.ndim != 2 or recovered.shape[1] != payload.shape[0]:
+            raise ValueError("unexpected recovered/payload shape")
+        source_metrics = []
+        for source in range(recovered.shape[1]):
+            length = min(recovered.shape[-1], payload.shape[-1])
+            estimate = np.asarray(recovered[receiver, source, :length])
+            truth = np.asarray(payload[source, :length])
+            error = estimate - truth
+            truth_power = float(np.mean(np.abs(truth) ** 2))
+            nmse = float(np.mean(np.abs(error) ** 2) / max(truth_power, np.finfo(float).tiny))
+            evm = float(np.sqrt(nmse))
+            source_metrics.append(
+                {
+                    "transmitter_id": obs.transmitters[source],
+                    "nmse": nmse,
+                    "evm_rms": evm,
+                    "samples": length,
+                }
+            )
+        metrics = {
+            "method": "known-payload-recovery-diagnostic",
+            "receiver_id": contract.receiver_id,
+            "source_count": len(source_metrics),
+            "mean_nmse": float(np.mean([row["nmse"] for row in source_metrics])),
+            "mean_evm_rms": float(np.mean([row["evm_rms"] for row in source_metrics])),
+            "sources": source_metrics,
+        }
+        artifact = out / "signal_recovery.npz"
+        np.savez_compressed(
+            artifact,
+            receiver_id=np.asarray(contract.receiver_id),
+            transmitter_ids=np.asarray(obs.transmitters),
+            recovered=recovered[receiver],
+            payload=payload,
+        )
+        return metrics, [artifact]
+
+
+def _qpsk_bits(values: np.ndarray) -> np.ndarray:
+    values = np.asarray(values)
+    return np.stack([values.real >= 0.0, values.imag >= 0.0], axis=-1).reshape(-1)
+
+
+class BerEstimationAdapter:
+    """Compute a deterministic hard-decision BER from recovered complex IQ."""
+
+    task_type = "ber_estimation"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        receiver = _require_receiver(obs, contract)
+        recovered = obs.arrays.get("recovered")
+        payload = obs.arrays.get("payload")
+        if recovered is None or payload is None:
+            raise ValueError("BER estimation requires recovered and payload arrays")
+        rows = []
+        for source in range(recovered.shape[1]):
+            length = min(recovered.shape[-1], payload.shape[-1])
+            estimate_bits = _qpsk_bits(recovered[receiver, source, :length])
+            truth_bits = _qpsk_bits(payload[source, :length])
+            errors = int(np.count_nonzero(estimate_bits != truth_bits))
+            rows.append(
+                {
+                    "transmitter_id": obs.transmitters[source],
+                    "bit_errors": errors,
+                    "bits": int(truth_bits.size),
+                    "ber": float(errors / max(truth_bits.size, 1)),
+                }
+            )
+        metrics = {
+            "method": "hard-decision-qpsk-sign-bits",
+            "receiver_id": contract.receiver_id,
+            "source_count": len(rows),
+            "mean_ber": float(np.mean([row["ber"] for row in rows])),
+            "sources": rows,
+        }
+        artifact = out / "ber_estimation.json"
+        artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        return metrics, [artifact]
+
+
+class CirDiagnosticsAdapter:
+    """Check path-resolved CIR arrays for finite, ordered, plausible paths."""
+
+    task_type = "cir_diagnostics"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        receiver = _require_receiver(obs, contract)
+        taps = np.asarray(obs.arrays.get("taps"))
+        delays = np.asarray(obs.arrays.get("tap_delay_s"))
+        counts = np.asarray(obs.arrays.get("num_paths"))
+        if taps.ndim != 3 or delays.ndim != 1 or counts.ndim != 2:
+            raise ValueError("CIR diagnostics requires taps, tap_delay_s and num_paths")
+        if receiver >= taps.shape[0]:
+            raise ValueError("receiver index is outside CIR array")
+        finite = bool(np.isfinite(taps).all() and np.isfinite(delays).all())
+        ordered = bool(np.all(np.diff(delays) >= -np.finfo(float).eps))
+        energy = np.sum(np.abs(taps[receiver]) ** 2, axis=-1)
+        total_energy = float(np.sum(energy))
+        dominant_fraction = float(np.max(energy) / max(total_energy, np.finfo(float).tiny))
+        delay_mean = float(np.sum(delays * np.sum(np.abs(taps[receiver]) ** 2, axis=0)) / max(total_energy, np.finfo(float).tiny))
+        delay_spread = float(
+            np.sqrt(
+                np.sum((delays - delay_mean) ** 2 * np.sum(np.abs(taps[receiver]) ** 2, axis=0))
+                / max(total_energy, np.finfo(float).tiny)
+            )
+        )
+        metrics = {
+            "method": "path-resolved-cir-plausibility",
+            "receiver_id": contract.receiver_id,
+            "finite": finite,
+            "delays_monotonic": ordered,
+            "valid": bool(finite and ordered and np.all(counts[receiver] >= 0)),
+            "transmitter_count": int(taps.shape[1]),
+            "path_count": int(taps.shape[2]),
+            "mean_num_paths": float(np.mean(counts[receiver])),
+            "dominant_path_fraction": dominant_fraction,
+            "delay_spread_s": delay_spread,
+        }
+        artifact = out / "cir_diagnostics.json"
+        artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        return metrics, [artifact]
+
+
 _ADAPTERS = {
     "channel_estimation": ChannelEstimationAdapter,
     "localization": LocalizationAdapter,
     "beamforming": BeamformingAdapter,
+    "signal_recovery": SignalRecoveryAdapter,
+    "ber_estimation": BerEstimationAdapter,
+    "cir_diagnostics": CirDiagnosticsAdapter,
 }
 
 
@@ -607,8 +775,13 @@ class PhysicalTaskScheduler:
         return schedule
 
 
-def default_contracts(manifest_path: str | Path, *, expected_sha256: str | None = None):
-    """Create one contract per task type and receiver for a baseline experiment."""
+def default_contracts(
+    manifest_path: str | Path,
+    *,
+    expected_sha256: str | None = None,
+    task_types: tuple[str, ...] = _DEFAULT_TASK_TYPES,
+):
+    """Create one contract per selected task type and receiver."""
     obs = PhysicalObservation.from_manifest(manifest_path, expected_sha256=expected_sha256)
     return [
         PhysicalTaskContract(
@@ -624,7 +797,7 @@ def default_contracts(manifest_path: str | Path, *, expected_sha256: str | None 
             device="cpu",
         )
         for receiver in obs.receivers
-        for task_type in _TASK_TYPES
+        for task_type in task_types
     ]
 
 
@@ -633,15 +806,15 @@ def run_persistent_physical_experiment(
     out: str | Path,
     *,
     device: Literal["cpu", "gpu"] = "cpu",
-    task_types: tuple[str, ...] = _TASK_TYPES,
+    task_types: tuple[str, ...] = _DEFAULT_TASK_TYPES,
     expected_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Run the baseline multi-agent physical-task experiment."""
-    contracts = [
-        contract
-        for contract in default_contracts(manifest_path, expected_sha256=expected_sha256)
-        if contract.task_type in task_types
-    ]
+    contracts = default_contracts(
+        manifest_path,
+        expected_sha256=expected_sha256,
+        task_types=task_types,
+    )
     contracts = [contract.model_copy(update={"device": device}) for contract in contracts]
     return PhysicalTaskScheduler(
         manifest_path, out, device=device, expected_sha256=expected_sha256
@@ -722,6 +895,6 @@ def run_cli(args) -> dict[str, Any]:
         args.manifest,
         args.out,
         device=args.device,
-        task_types=tuple(args.task_types or _TASK_TYPES),
+        task_types=tuple(args.task_types or _DEFAULT_TASK_TYPES),
         expected_sha256=args.expect_sha256,
     )

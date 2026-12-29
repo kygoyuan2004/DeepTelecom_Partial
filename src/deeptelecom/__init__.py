@@ -99,6 +99,7 @@ from .ris_codebook import scan_codebook
 from .ris_config import ResponseTable
 from .ris_coverage import CoverageGrid, coverage, verify_map
 from .scene_import import import_scene_package, verify_scene_import
+from .scene_compiler import compile_scene_prompt, compile_scene_prompt_to_package
 from .ris_csi import CSIProfile, CSISweep, fit_csi
 from .ris_estimation import CSIEstimator, compare_estimators, fit_estimator, verify_estimator
 from .ris_flight import PanelTrack, flight_channel
@@ -271,6 +272,8 @@ __all__ = [
     "optimize_ris_band",
     "import_scene_package",
     "verify_scene_import",
+    "compile_scene_prompt",
+    "compile_scene_prompt_to_package",
 ]
 from .bundle import (
     DatasetBundle,

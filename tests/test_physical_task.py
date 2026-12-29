@@ -25,10 +25,18 @@ def _fixture_manifest(folder):
     estimated = taps + 1e-3 * (rng.normal(size=taps.shape) + 1j * rng.normal(size=taps.shape))
     cfr = np.fft.fftshift(np.fft.fft(taps, n=8, axis=-1), axes=-1)
     contribution = rng.normal(size=(2, 2, 16)) + 1j * rng.normal(size=(2, 2, 16))
+    payload = np.array(
+        [[1 + 1j, -1 + 1j, 1 - 1j, -1 - 1j], [1 - 1j, 1 + 1j, -1 + 1j, -1 - 1j]],
+        dtype=np.complex64,
+    )
+    recovered = np.stack([payload, payload], axis=0).astype(np.complex64)
+    recovered[0, 0, 0] *= -1
     data_path = folder / "data.npz"
     np.savez_compressed(
         data_path,
         taps=taps,
+        tap_delay_s=np.array([0.0, 1e-8]),
+        num_paths=np.array([[2, 2], [2, 2]], dtype=np.int64),
         estimated_taps_sqrt_mw=estimated,
         fir_cfr=cfr,
         ideal_cfr=cfr,
@@ -36,6 +44,8 @@ def _fixture_manifest(folder):
         tx_m=np.array([[0.0, 0.0, 10.0], [20.0, 0.0, 10.0]]),
         rx_m=np.array([[8.0, 2.0, 1.5], [14.0, -2.0, 1.5]]),
         frequency_offset_hz=np.linspace(-1.0, 1.0, 8),
+        payload=payload,
+        recovered=recovered,
     )
     data_sha256 = hashlib.sha256(data_path.read_bytes()).hexdigest()
     manifest = {
@@ -126,3 +136,20 @@ def test_hybrid_geometry_localization_exposes_range_residuals(tmp_path):
     assert metrics["method"] == "hybrid_range_geometry"
     assert metrics["range_residual_rms_m"] >= 0
     assert metrics["geometry_condition_number"] > 1
+
+
+def test_extended_signal_and_cir_tasks_run(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    out = tmp_path / "extended"
+    schedule = run_persistent_physical_experiment(
+        manifest,
+        out,
+        task_types=("signal_recovery", "ber_estimation", "cir_diagnostics"),
+    )
+    assert len(schedule["results"]) == 6
+    assert all(row["status"] == "succeeded" for row in schedule["results"])
+    assert (out / "signal_recovery-point-001" / "signal_recovery.npz").is_file()
+    assert (out / "ber_estimation-point-001" / "ber_estimation.json").is_file()
+    assert (out / "cir_diagnostics-point-002" / "cir_diagnostics.json").is_file()
+    metrics = schedule["results"][0]["metrics"]
+    assert metrics["mean_evm_rms"] >= 0

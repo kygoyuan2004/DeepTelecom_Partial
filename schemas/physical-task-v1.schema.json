@@ -17,10 +17,10 @@
     "schema_id": {"const": "physical-task-v1"},
     "task_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "minLength": 1},
     "task_type": {
-      "enum": ["channel_estimation", "localization", "beamforming"]
+      "enum": ["channel_estimation", "localization", "beamforming", "signal_recovery", "ber_estimation", "cir_diagnostics"]
     },
     "agent_role": {
-      "enum": ["channel_agent", "localization_agent", "beamforming_agent"]
+      "enum": ["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     },
     "input_manifest": {"type": "string", "minLength": 1},
     "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

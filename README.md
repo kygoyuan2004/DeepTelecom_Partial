@@ -33,6 +33,8 @@ python tools/acceptance.py --out outputs/recheck
 |启动长程 persistent 多模态研究任务|[Persistent task](docs/PERSISTENT_TASK.md)|
 |在 GPU 服务器上启动多智能体 persistent 研究|[Persistent GPU plan](docs/PERSISTENT_GPU_MULTIAGENT_PLAN.md)|
 |统一物理层任务接口和 8 小时实验|[Physical task interface](docs/PHYSICAL_TASK_INTERFACE.md)|
+|自然语言场景编译和 OSM/GLB 导入|[Scene compiler and import](docs/SCENE_COMPILER_AND_IMPORT.md)|
+|GPU persistent 实验|[GPU persistent run](docs/GPU_PERSISTENT_RUN.md)|
 |生成数据和运行基准|[数据使用](docs/data.md) · [交互示例](notebooks/)|
 
 仿真输出可用于模型对照。测量精度需要结合对应设备和场景的独立观测评估。

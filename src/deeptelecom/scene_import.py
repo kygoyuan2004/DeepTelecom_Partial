@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +62,82 @@ def _metadata(metadata_files: list[Path]) -> dict[str, Any]:
     return {}
 
 
+def _geometry_summary(path: Path) -> dict[str, Any]:
+    """Extract cheap format-level facts without requiring a mesh dependency."""
+
+    suffix = path.suffix.lower()
+    summary: dict[str, Any] = {}
+    if suffix == ".glb":
+        with path.open("rb") as stream:
+            header = stream.read(12)
+        if len(header) < 12 or header[:4] != b"glTF":
+            raise ValueError(f"invalid GLB header: {path}")
+        summary.update(
+            {
+                "magic": "glTF",
+                "version": struct.unpack_from("<I", header, 4)[0],
+                "declared_length_bytes": struct.unpack_from("<I", header, 8)[0],
+            }
+        )
+    elif suffix == ".gltf":
+        document = _json(path)
+        if document is None:
+            raise ValueError(f"invalid glTF JSON: {path}")
+        summary.update(
+            {
+                "mesh_count": len(document.get("meshes", [])),
+                "node_count": len(document.get("nodes", [])),
+                "scene_count": len(document.get("scenes", [])),
+            }
+        )
+    elif suffix == ".osm":
+        nodes = 0
+        ways = 0
+        lats: list[float] = []
+        lons: list[float] = []
+        try:
+            for event, element in ET.iterparse(path, events=("end",)):
+                if element.tag == "node":
+                    nodes += 1
+                    if element.get("lat") is not None and element.get("lon") is not None:
+                        lats.append(float(element.get("lat")))
+                        lons.append(float(element.get("lon")))
+                elif element.tag == "way":
+                    ways += 1
+                element.clear()
+        except (OSError, ET.ParseError, ValueError) as exc:
+            raise ValueError(f"invalid OSM XML: {path}") from exc
+        summary.update({"node_count": nodes, "way_count": ways})
+        if lats and lons:
+            summary["bbox_wgs84"] = {
+                "min_lat": min(lats),
+                "min_lon": min(lons),
+                "max_lat": max(lats),
+                "max_lon": max(lons),
+            }
+    elif suffix == ".obj":
+        vertices = 0
+        faces = 0
+        with path.open("r", encoding="utf8", errors="ignore") as stream:
+            for line in stream:
+                if line.startswith("v "):
+                    vertices += 1
+                elif line.startswith("f "):
+                    faces += 1
+        summary.update({"vertex_count": vertices, "face_count": faces})
+    elif suffix == ".ply":
+        with path.open("rb") as stream:
+            header = stream.read(8192).decode("ascii", errors="ignore")
+        for line in header.splitlines():
+            if line.startswith("element vertex "):
+                summary["vertex_count"] = int(line.split()[-1])
+            elif line.startswith("element face "):
+                summary["face_count"] = int(line.split()[-1])
+    elif suffix == ".pbf":
+        summary["parser"] = "deferred-osmium-or-osmnx-worker"
+    return summary
+
+
 def import_scene_package(
     source: str | Path,
     out: str | Path,
@@ -96,6 +174,7 @@ def import_scene_package(
                 "format": path.suffix.lower().lstrip("."),
                 "size_bytes": path.stat().st_size,
                 "sha256": _sha256(path),
+                "summary": _geometry_summary(path),
             }
             for path in geometry
         ],
