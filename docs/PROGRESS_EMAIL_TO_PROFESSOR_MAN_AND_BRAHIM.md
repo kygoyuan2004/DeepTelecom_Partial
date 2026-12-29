@@ -18,7 +18,7 @@ The current system includes the following components.
 
 5. **Radar and multi-base-station recovery.** The framework includes radar outputs, RIS-assisted sensing, UAV echoes, multiple base stations, multiple receiver points, CIR/CFR artifacts, and recovery of the individual transmitted waveforms after propagation through the channel.
 
-We have also added an initial deterministic natural-language scene compiler, hash-verified OSM/GLB scene-package import, and additional physical tasks for signal recovery, BER estimation, and CIR plausibility diagnostics. A GPU-gated persistent runner is ready for the server environment and will refuse to report a GPU result when CUDA is unavailable.
+We have also added an initial deterministic natural-language scene compiler, hash-verified OSM/GLB scene-package import, additional physical tasks for signal recovery, BER estimation, CIR plausibility diagnostics, OFDM quality, CSI conditioning, and a TOA/TDOA localization interface. A GPU-gated persistent runner is ready for the server environment and will refuse to report a GPU result when CUDA is unavailable.
 
 Our next step is to move toward a world-model benchmark for wireless physical-layer tasks. We have started this with a natural-language scene compiler, OSM and GLB scene import, and additional physical-task adapters for signal recovery, BER, CIR diagnostics, OFDM quality, and CSI matrix summaries. We plan to extend the catalog to BER/BLER, full OFDM and MIMO receivers, RIS optimization, ISAC localization, channel prediction, and neural receivers, together with a GPU persistent benchmark with unified verification and reproducibility.
 

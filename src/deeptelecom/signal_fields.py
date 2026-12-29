@@ -47,11 +47,16 @@ def links(c, raw):
     taps = np.zeros((nr, nt, size + 1), complex)
     ideal = np.zeros((nr, nt, len(frequencies)), complex)
     paths = {}
+    toa_s = np.zeros((nr, nt), dtype=float)
+    toa_valid = np.zeros((nr, nt), dtype=bool)
     for j, rx in enumerate(c.channel.receivers):
         for i, tx in enumerate(c.channel.transmitters):
             valid = active[j, i]
             g = raw["cir"][j, 0, i, 0, valid].astype(complex)
             tau = raw["tau_s"][j, i, valid].astype(float)
+            if len(tau):
+                toa_s[j, i] = float(np.min(tau))
+                toa_valid[j, i] = True
             taps[j, i] = _kernel(tau * fs, g, size, pad)
             if len(g):
                 ideal[j, i] = cir_to_cfr(g, tau, frequencies)
@@ -150,6 +155,9 @@ def observe(c, channel_data):
         )
     shift = c.half_width if c.kernel == "sinc" else 0
     d.update(
+        toa_s=toa_s,
+        tdoa_s=toa_s - toa_s[:, :1],
+        toa_valid=toa_valid,
         source_prefix=raw,
         payload=payload,
         tx_power_dbm=power,
@@ -271,6 +279,8 @@ def axes():
     add("num_paths", "rx tx")
     add("taps estimated_taps_sqrt_mw", "rx tx tap")
     add("tap_delay_s", "tap")
+    add("toa_s tdoa_s", "rx tx")
+    add("toa_valid", "rx tx")
     add("frequency_offset_hz", "frequency")
     add("ideal_cfr fir_cfr", "rx tx frequency")
     add("time_s", "received_sample")

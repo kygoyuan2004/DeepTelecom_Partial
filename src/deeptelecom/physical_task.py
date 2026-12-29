@@ -42,6 +42,8 @@ _TASK_TYPES = (
     "cir_diagnostics",
     "ofdm_diagnostics",
     "mimo_csi",
+    "localization_toa",
+    "localization_tdoa",
 )
 _DEFAULT_TASK_TYPES = ("channel_estimation", "localization", "beamforming")
 _ROLE_FOR_TASK = {
@@ -53,6 +55,8 @@ _ROLE_FOR_TASK = {
     "cir_diagnostics": "channel_agent",
     "ofdm_diagnostics": "signal_agent",
     "mimo_csi": "channel_agent",
+    "localization_toa": "localization_agent",
+    "localization_tdoa": "localization_agent",
 }
 _CAPABILITIES = frozenset(
     {"record_iq", "recover_iq", "estimate_channel", *_TASK_TYPES}
@@ -101,6 +105,8 @@ class PhysicalTaskContract(Strict):
         "cir_diagnostics",
         "ofdm_diagnostics",
         "mimo_csi",
+        "localization_toa",
+        "localization_tdoa",
     ]
     agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     input_manifest: str = Field(min_length=1, max_length=4096)
@@ -138,6 +144,8 @@ class PhysicalTaskResult(Strict):
         "cir_diagnostics",
         "ofdm_diagnostics",
         "mimo_csi",
+        "localization_toa",
+        "localization_tdoa",
     ]
     agent_role: Literal["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]
     status: Literal["succeeded", "rejected", "failed"]
@@ -414,6 +422,187 @@ class LocalizationAdapter:
                 range_residuals if range_residuals is not None else np.zeros(len(tx_positions))
             ),
         )
+        return metrics, [artifact]
+
+
+def _localization_measurements(
+    obs: PhysicalObservation, contract: PhysicalTaskContract, key: str
+) -> tuple[np.ndarray, np.ndarray, int, float]:
+    """Load a receiver's anchor positions and timing measurements.
+
+    Contract parameters take precedence so a benchmark can bind an explicit
+    multi-base-station layout without rewriting the live signal manifest.  A
+    future live Sionna run can leave both arrays in ``data.npz`` instead.
+    """
+
+    receiver = _require_receiver(obs, contract)
+    positions = np.asarray(
+        contract.parameters.get("anchor_positions_m", obs.arrays.get("tx_m")), dtype=float
+    )
+    if positions.ndim != 2 or positions.shape[1] != 3:
+        raise ValueError("timing localization requires anchor_positions_m with shape [N,3]")
+    raw = contract.parameters.get(key, obs.arrays.get(key))
+    if raw is None:
+        raise ValueError(f"timing localization requires {key}")
+    values = np.asarray(raw, dtype=float)
+    if values.ndim == 2:
+        if receiver >= values.shape[0]:
+            raise ValueError("timing measurement has no requested receiver row")
+        values = values[receiver]
+    if values.ndim != 1 or values.shape[0] != positions.shape[0]:
+        raise ValueError(f"{key} must contain one value per anchor")
+    if not np.isfinite(values).all():
+        raise ValueError(f"{key} contains non-finite values")
+    dimension = int(contract.parameters.get("dimension", 2))
+    if dimension not in (2, 3):
+        raise ValueError("timing localization dimension must be 2 or 3")
+    height = _finite_number(contract.parameters.get("height_prior_m", 1.5), "height_prior_m")
+    return positions, values, dimension, height
+
+
+def _timing_result_metrics(
+    obs: PhysicalObservation,
+    contract: PhysicalTaskContract,
+    estimate: np.ndarray,
+    residual_m: np.ndarray,
+    *,
+    method: str,
+    anchor_positions: np.ndarray,
+    dimension: int,
+    clock_bias_s: float | None = None,
+) -> dict[str, Any]:
+    rx_positions = np.asarray(obs.arrays.get("rx_m"), dtype=float)
+    error = None
+    if rx_positions.ndim == 2 and _require_receiver(obs, contract) < len(rx_positions):
+        error = float(np.linalg.norm(estimate - rx_positions[_require_receiver(obs, contract)]))
+    required_anchors = dimension + 1
+    metrics: dict[str, Any] = {
+        "method": method,
+        "receiver_id": contract.receiver_id,
+        "anchor_count": int(anchor_positions.shape[0]),
+        "dimension": dimension,
+        "estimated_position_m": estimate.tolist(),
+        "residual_rms_m": float(np.sqrt(np.mean(np.asarray(residual_m) ** 2))),
+        "position_error_m": error,
+        "identifiability": "well_determined"
+        if anchor_positions.shape[0] >= required_anchors
+        else "underdetermined",
+        "measurement_source": contract.parameters.get(
+            "observation_source", "signal_manifest"
+        ),
+    }
+    if clock_bias_s is not None:
+        metrics["clock_bias_s"] = float(clock_bias_s)
+    return metrics
+
+
+class ToaLocalizationAdapter:
+    """Nonlinear least-squares TOA localization with an estimated clock bias."""
+
+    task_type = "localization_toa"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        from scipy.optimize import least_squares
+
+        positions, toa, dimension, height = _localization_measurements(obs, contract, "toa_s")
+        c_m_s = _finite_number(contract.parameters.get("c_m_s", 299_792_458.0), "c_m_s")
+        if c_m_s <= 0:
+            raise ValueError("c_m_s must be positive")
+        estimate_clock = bool(contract.parameters.get("estimate_clock_bias", True))
+        centroid = np.mean(positions[:, :2], axis=0)
+        if dimension == 2:
+            start_position = np.array([centroid[0], centroid[1]], dtype=float)
+        else:
+            start_position = np.mean(positions, axis=0)
+        start_point = (
+            np.array([start_position[0], start_position[1], height], dtype=float)
+            if dimension == 2
+            else start_position
+        )
+        start_ranges = np.linalg.norm(positions - start_point, axis=1)
+        start_bias = float(np.mean(toa - start_ranges / c_m_s))
+        x0 = np.concatenate([start_point[:dimension], [start_bias]]) if estimate_clock else start_point[:dimension]
+
+        def point(x):
+            if dimension == 2:
+                return np.array([x[0], x[1], height], dtype=float)
+            return np.asarray(x[:3], dtype=float)
+
+        def residual(x):
+            p = point(x)
+            bias = float(x[-1]) if estimate_clock else 0.0
+            return (np.linalg.norm(positions - p, axis=1) / c_m_s + bias - toa) * c_m_s
+
+        fit = least_squares(residual, x0, max_nfev=512, xtol=1e-14, ftol=1e-14, gtol=1e-14)
+        estimate = point(fit.x)
+        residual_m = residual(fit.x)
+        metrics = _timing_result_metrics(
+            obs,
+            contract,
+            estimate,
+            residual_m,
+            method="toa_nonlinear_least_squares",
+            anchor_positions=positions,
+            dimension=dimension,
+            clock_bias_s=float(fit.x[-1]) if estimate_clock else None,
+        )
+        metrics.update({"speed_of_light_m_s": c_m_s, "estimate_clock_bias": estimate_clock})
+        artifact = out / "localization_toa.json"
+        artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        return metrics, [artifact]
+
+
+class TdoaLocalizationAdapter:
+    """TDOA multilateration with a reference anchor and no clock parameter."""
+
+    task_type = "localization_tdoa"
+
+    @staticmethod
+    def run(obs: PhysicalObservation, contract: PhysicalTaskContract, out: Path) -> dict[str, Any]:
+        from scipy.optimize import least_squares
+
+        positions, tdoa, dimension, height = _localization_measurements(obs, contract, "tdoa_s")
+        c_m_s = _finite_number(contract.parameters.get("c_m_s", 299_792_458.0), "c_m_s")
+        if c_m_s <= 0:
+            raise ValueError("c_m_s must be positive")
+        reference = int(contract.parameters.get("reference_anchor", 0))
+        if reference < 0 or reference >= len(positions):
+            raise ValueError("reference_anchor is outside the anchor list")
+        if tdoa.size == len(positions):
+            indices = np.asarray([i for i in range(len(positions)) if i != reference], dtype=int)
+            measured = tdoa[indices]
+        elif tdoa.size == len(positions) - 1:
+            indices = np.asarray([i for i in range(len(positions)) if i != reference], dtype=int)
+            measured = tdoa
+        else:
+            raise ValueError("tdoa_s must contain N or N-1 values")
+        centroid = np.mean(positions[:, :2], axis=0)
+        start = np.array([centroid[0], centroid[1], height], dtype=float) if dimension == 2 else np.mean(positions, axis=0)
+
+        def point(x):
+            return np.array([x[0], x[1], height], dtype=float) if dimension == 2 else np.asarray(x[:3], dtype=float)
+
+        def residual(x):
+            p = point(x)
+            distances = np.linalg.norm(positions - p, axis=1)
+            return (distances[indices] - distances[reference]) - c_m_s * measured
+
+        fit = least_squares(residual, start[:dimension], max_nfev=512, xtol=1e-14, ftol=1e-14, gtol=1e-14)
+        estimate = point(fit.x)
+        residual_m = residual(fit.x)
+        metrics = _timing_result_metrics(
+            obs,
+            contract,
+            estimate,
+            residual_m,
+            method="tdoa_reference_nonlinear_least_squares",
+            anchor_positions=positions,
+            dimension=dimension,
+        )
+        metrics.update({"speed_of_light_m_s": c_m_s, "reference_anchor": reference})
+        artifact = out / "localization_tdoa.json"
+        artifact.write_text(json.dumps(_plain(metrics), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         return metrics, [artifact]
 
 
@@ -710,6 +899,8 @@ _ADAPTERS = {
     "cir_diagnostics": CirDiagnosticsAdapter,
     "ofdm_diagnostics": OfdmDiagnosticsAdapter,
     "mimo_csi": MimoCsiAdapter,
+    "localization_toa": ToaLocalizationAdapter,
+    "localization_tdoa": TdoaLocalizationAdapter,
 }
 
 

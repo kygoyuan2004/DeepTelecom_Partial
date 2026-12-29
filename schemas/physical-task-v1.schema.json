@@ -17,7 +17,7 @@
     "schema_id": {"const": "physical-task-v1"},
     "task_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "minLength": 1},
     "task_type": {
-      "enum": ["channel_estimation", "localization", "beamforming", "signal_recovery", "ber_estimation", "cir_diagnostics", "ofdm_diagnostics", "mimo_csi"]
+      "enum": ["channel_estimation", "localization", "beamforming", "signal_recovery", "ber_estimation", "cir_diagnostics", "ofdm_diagnostics", "mimo_csi", "localization_toa", "localization_tdoa"]
     },
     "agent_role": {
       "enum": ["channel_agent", "localization_agent", "beamforming_agent", "signal_agent"]

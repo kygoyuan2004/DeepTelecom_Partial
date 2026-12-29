@@ -168,3 +168,57 @@ def test_ofdm_and_mimo_tasks_run(tmp_path):
     by_type = {row["task_type"]: row for row in schedule["results"]}
     assert by_type["ofdm_diagnostics"]["metrics"]["source_count"] == 2
     assert by_type["mimo_csi"]["metrics"]["transmitter_count"] == 2
+
+
+def test_toa_tdoa_multibase_localization_reduces_error(tmp_path):
+    manifest = _fixture_manifest(tmp_path)
+    from deeptelecom.physical_task import PhysicalObservation, PhysicalTaskScheduler
+
+    observation = PhysicalObservation.from_manifest(manifest)
+    anchors = np.array(
+        [[0.0, 0.0, 10.0], [20.0, 0.0, 10.0], [0.0, 20.0, 10.0], [20.0, 20.0, 10.0]],
+        dtype=float,
+    )
+    c = 299_792_458.0
+    clock_bias = 35e-9
+    contracts = []
+    for receiver_index, receiver_id in enumerate(observation.receivers):
+        target = observation.arrays["rx_m"][receiver_index]
+        toa = np.linalg.norm(anchors - target, axis=1) / c + clock_bias
+        tdoa = toa - toa[0]
+        common = {
+            "anchor_positions_m": anchors.tolist(),
+            "observation_source": "unit_test_multibase_timing",
+            "dimension": 2,
+            "height_prior_m": float(target[2]),
+        }
+        contracts.extend(
+            [
+                PhysicalTaskContract(
+                    task_id=f"toa-{receiver_id}",
+                    task_type="localization_toa",
+                    agent_role="localization_agent",
+                    input_manifest=str(observation.manifest_path),
+                    input_sha256=observation.manifest_sha256,
+                    receiver_id=receiver_id,
+                    parameters={**common, "toa_s": toa.tolist()},
+                ),
+                PhysicalTaskContract(
+                    task_id=f"tdoa-{receiver_id}",
+                    task_type="localization_tdoa",
+                    agent_role="localization_agent",
+                    input_manifest=str(observation.manifest_path),
+                    input_sha256=observation.manifest_sha256,
+                    receiver_id=receiver_id,
+                    parameters={**common, "tdoa_s": tdoa.tolist()},
+                ),
+            ]
+        )
+    out = tmp_path / "timing"
+    schedule = PhysicalTaskScheduler(
+        manifest, out, expected_sha256=observation.manifest_sha256
+    ).run(contracts)
+    assert all(row["status"] == "succeeded" for row in schedule["results"])
+    for row in schedule["results"]:
+        assert row["metrics"]["anchor_count"] == 4
+        assert row["metrics"]["position_error_m"] < 1e-5

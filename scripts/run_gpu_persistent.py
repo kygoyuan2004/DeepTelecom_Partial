@@ -178,6 +178,22 @@ def run(args: argparse.Namespace) -> int:
     scene_xml = Path(args.scene_xml).expanduser().resolve()
     if not manifest.is_file() or not scene_xml.is_file():
         raise FileNotFoundError("manifest or scene XML is missing")
+    physical_task_types = [
+        "channel_estimation",
+        "localization",
+        "beamforming",
+        "signal_recovery",
+        "ber_estimation",
+        "cir_diagnostics",
+        "ofdm_diagnostics",
+        "mimo_csi",
+    ]
+    data_path = manifest.parent / "data.npz"
+    if data_path.is_file():
+        with np.load(data_path, allow_pickle=False) as archive:
+            if "toa_s" in archive.files and "tdoa_s" in archive.files:
+                physical_task_types.extend(("localization_toa", "localization_tdoa"))
+    controller["physical_task_types"] = physical_task_types
     controller["status"] = "running"
     _write(root / "controller.json", controller)
     start = time.monotonic()
@@ -192,16 +208,7 @@ def run(args: argparse.Namespace) -> int:
                 manifest,
                 physical_root,
                 device="gpu",
-                task_types=(
-                    "channel_estimation",
-                    "localization",
-                    "beamforming",
-                    "signal_recovery",
-                    "ber_estimation",
-                    "cir_diagnostics",
-                    "ofdm_diagnostics",
-                    "mimo_csi",
-                ),
+                task_types=tuple(physical_task_types),
             )
             verification = verify_persistent_physical_run(physical_root)
             physical = {

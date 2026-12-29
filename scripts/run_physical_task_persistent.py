@@ -41,6 +41,8 @@ _ALL_TASK_TYPES = _BASE_TASK_TYPES + (
     "cir_diagnostics",
     "ofdm_diagnostics",
     "mimo_csi",
+    "localization_toa",
+    "localization_tdoa",
 )
 
 
@@ -62,6 +64,8 @@ def _contracts(
         "cir_diagnostics": {"check": "finite_ordered_delay"},
         "ofdm_diagnostics": {"nfft": (64, 128, 256)[cycle % 3]},
         "mimo_csi": {"summary": "singular_values"},
+        "localization_toa": {"dimension": 2},
+        "localization_tdoa": {"dimension": 2, "reference_anchor": 0},
     }
     result = []
     for item in base:
