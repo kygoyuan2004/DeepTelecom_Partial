@@ -38,7 +38,8 @@ free-space range prior, then fits a position to the transmitter coordinates
 with a fixed receiver-height prior.  It records range residual and Jacobian
 condition number so poor anchor geometry remains visible.  Two base stations
 cannot uniquely determine an unconstrained three-dimensional position, so this
-method is an intermediate baseline and requires more anchors or time/angle
+method emits `underdetermined_3d` or `ill_conditioned` warnings when appropriate.
+It is an intermediate baseline and requires more anchors or time/angle
 measurements for a production estimator.
 
 ## Run one persistent baseline

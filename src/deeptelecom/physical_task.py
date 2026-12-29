@@ -380,8 +380,16 @@ class LocalizationAdapter:
             "uncertainty_radius_m": uncertainty,
             "weights": weights.tolist(),
             "label_source": "rx_m_for_simulation_diagnostic",
+            "identifiability": (
+                "underdetermined_3d" if len(tx_positions) < 3 else "geometry_checked"
+            ),
         }
         if range_estimates is not None:
+            geometry_warning = (
+                "underdetermined_3d" if len(tx_positions) < 3 else
+                "ill_conditioned" if condition_number is not None and condition_number > 1e4 else
+                "geometry_conditioned"
+            )
             metrics.update(
                 {
                     "range_estimates_m": range_estimates.tolist(),
@@ -389,6 +397,7 @@ class LocalizationAdapter:
                     "range_residual_rms_m": float(np.sqrt(np.mean(range_residuals**2))),
                     "height_prior_m": height_prior,
                     "geometry_condition_number": condition_number,
+                    "geometry_warning": geometry_warning,
                 }
             )
         artifact = out / "localization.npz"
