@@ -11,11 +11,13 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from xml.etree.ElementTree import Element, SubElement, tostring
 
+from .scene_geometry import convert_scene_geometry
 from .scene_import import import_scene_package, verify_scene_import
 
 
@@ -102,7 +104,12 @@ def _dimensions(prompt: str, room_type: str) -> tuple[float, float]:
     return _DEFAULT_DIMS[room_type]
 
 
-def compile_scene_prompt(prompt: str, *, seed: int = 42) -> dict[str, Any]:
+def compile_scene_prompt(
+    prompt: str,
+    *,
+    seed: int = 42,
+    geometry_source: str | Path | None = None,
+) -> dict[str, Any]:
     """Compile a natural-language room request into a deterministic contract."""
 
     if not isinstance(prompt, str) or not prompt.strip():
@@ -121,6 +128,10 @@ def compile_scene_prompt(prompt: str, *, seed: int = 42) -> dict[str, Any]:
     if not rooms:
         if any(token in normalized for token in ("room", "房间", "indoor", "室内")):
             rooms.append(RoomSpec("living", "living_room", *_DEFAULT_DIMS["living_room"]))
+        elif geometry_source is not None or scene_kind == "outdoor":
+            # Outdoor prompts may describe a city or road network without room
+            # nouns. The geometry worker will provide the actual mesh.
+            rooms = []
         else:
             raise ValueError("prompt does not contain a supported room type")
     ceiling_match = re.search(
@@ -143,6 +154,9 @@ def compile_scene_prompt(prompt: str, *, seed: int = 42) -> dict[str, Any]:
         "ceiling_m": ceiling,
         "frequency_hz": frequency_hz,
         "rooms": [room.as_dict() for room in rooms],
+        "geometry_source": str(Path(geometry_source).expanduser().resolve())
+        if geometry_source is not None
+        else None,
         "compiler": "deeptelecom-deterministic-scene-compiler-v1",
     }
 
@@ -206,10 +220,13 @@ def compile_scene_prompt_to_package(
     *,
     agentic_repo: str | Path | None = None,
     seed: int = 42,
+    geometry_source: str | Path | None = None,
 ) -> dict[str, Any]:
     """Compile and render a prompt, then emit a verified scene-import manifest."""
 
-    request = compile_scene_prompt(prompt, seed=seed)
+    request = compile_scene_prompt(prompt, seed=seed, geometry_source=geometry_source)
+    if request["scene_kind"] == "outdoor" and geometry_source is None:
+        raise ValueError("outdoor scene compilation requires --geometry-source")
     out_path = Path(out).expanduser().resolve()
     if out_path.exists() and any(out_path.iterdir()):
         raise FileExistsError(out_path)
@@ -217,8 +234,30 @@ def compile_scene_prompt_to_package(
     (out_path / "compile_request.json").write_text(
         json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )
-    generator = _load_agentic_generator(Path(agentic_repo).expanduser().resolve()) if agentic_repo else None
-    if generator is not None and request["scene_kind"] == "indoor":
+    if geometry_source is not None:
+        worker_out = out_path / "_geometry_worker"
+        convert_scene_geometry(
+            geometry_source,
+            worker_out,
+            frequency_hz=request["frequency_hz"],
+        )
+        for child in worker_out.iterdir():
+            shutil.move(str(child), out_path / child.name)
+        worker_out.rmdir()
+        backend = "deeptelecom-scene-geometry-worker"
+        metadata = {
+            "type": request["scene_kind"],
+            "name": "compiled-external-geometry",
+            "scene": {"frequency_hz": request["frequency_hz"]},
+            "rooms": request["rooms"],
+            "furniture": [],
+        }
+        (out_path / "metadata.json").write_text(
+            json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
+        )
+    else:
+        generator = _load_agentic_generator(Path(agentic_repo).expanduser().resolve()) if agentic_repo else None
+    if geometry_source is None and generator is not None and request["scene_kind"] == "indoor":
         generator.generate_apartment(
             [dict(room) for room in request["rooms"]],
             out_path,
@@ -227,7 +266,7 @@ def compile_scene_prompt_to_package(
             log=lambda _message: None,
         )
         backend = "agentic-sionna-apartment-generator"
-    else:
+    elif geometry_source is None:
         xml, bounds = _fallback_xml(request["rooms"], request["ceiling_m"])
         (out_path / "scene.xml").write_text(xml, encoding="utf8")
         metadata = {

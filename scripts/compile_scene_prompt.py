@@ -14,6 +14,7 @@ def main(argv=None) -> int:
     parser.add_argument("prompt")
     parser.add_argument("--out", required=True)
     parser.add_argument("--agentic-repo")
+    parser.add_argument("--geometry-source", help="GLB/glTF or OSM XML geometry to convert")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
     result = compile_scene_prompt_to_package(
@@ -21,6 +22,7 @@ def main(argv=None) -> int:
         args.out,
         agentic_repo=args.agentic_repo,
         seed=args.seed,
+        geometry_source=args.geometry_source,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["verification"]["passed"] else 1

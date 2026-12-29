@@ -49,3 +49,13 @@ The conversion receipt is `geometry_conversion.json`, and the generated XML is
 The scene compiler is intentionally deterministic.  An LLM can be placed in
 front of it later, but the physical worker receives the structured contract,
 not free-form text.
+
+An outdoor prompt can use the same compiler with an explicit geometry source.
+The prompt supplies the scene intent and the worker supplies the mesh.
+
+```bash
+PYTHONPATH=src python scripts/compile_scene_prompt.py \
+  "Build an outdoor city street scene at 5 GHz" \
+  --geometry-source /path/to/city.osm \
+  --out outputs/compiled-city
+```
