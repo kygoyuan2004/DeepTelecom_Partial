@@ -15,7 +15,7 @@ PYTHONPATH=src python scripts/run_gpu_persistent.py \
 ```
 
 Each successful cycle performs a CUDA Sionna `PathSolver` CIR smoke and runs
-the six physical task types.  The physical task artifacts remain hash-bound to
+the eight physical task types currently exposed by the runner.  The physical task artifacts remain hash-bound to
 the same live MATLAB/Sionna manifest.  Each result is marked
 `physical_validation=unvalidated` until a calibrated reference is supplied.
 
