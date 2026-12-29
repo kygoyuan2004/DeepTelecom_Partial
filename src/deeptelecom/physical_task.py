@@ -453,6 +453,12 @@ def _localization_measurements(
         raise ValueError(f"{key} must contain one value per anchor")
     if not np.isfinite(values).all():
         raise ValueError(f"{key} contains non-finite values")
+    if key in ("toa_s", "tdoa_s") and key not in contract.parameters:
+        valid = np.asarray(obs.arrays.get("toa_valid"), dtype=bool)
+        if valid.ndim == 2 and receiver < valid.shape[0]:
+            valid = valid[receiver]
+        if valid.shape != values.shape or not valid.all():
+            raise ValueError("timing localization requires valid timing observations for every anchor")
     dimension = int(contract.parameters.get("dimension", 2))
     if dimension not in (2, 3):
         raise ValueError("timing localization dimension must be 2 or 3")
