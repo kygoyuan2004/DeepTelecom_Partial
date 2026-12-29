@@ -16,6 +16,9 @@ def _rows(root: Path):
         channel = [r["metrics"] for r in rows if r.get("task_type") == "channel_estimation"]
         localization = [r["metrics"] for r in rows if r.get("task_type") == "localization"]
         beamforming = [r["metrics"] for r in rows if r.get("task_type") == "beamforming"]
+        ofdm = [r["metrics"] for r in rows if r.get("task_type") == "ofdm_diagnostics"]
+        mimo = [r["metrics"] for r in rows if r.get("task_type") == "mimo_csi"]
+        ofdm_sources = [source for item in ofdm for source in item.get("sources", [])]
         yield {
             "cycle": path.parent.name,
             "run_id": schedule.get("run_id"),
@@ -36,6 +39,11 @@ def _rows(root: Path):
                 [r.get("geometry_condition_number") for r in localization]
             ),
             "beamforming_gain_mean_db": _mean([r.get("beamforming_gain_db") for r in beamforming]),
+            "ofdm_papr_mean_db": _mean([r.get("papr_db_mean") for r in ofdm_sources]),
+            "ofdm_spectral_flatness_mean": _mean(
+                [r.get("spectral_flatness_mean") for r in ofdm_sources]
+            ),
+            "mimo_condition_mean": _mean([r.get("condition_number") for r in mimo]),
         }
 
 
@@ -74,6 +82,12 @@ def summarize(root: Path):
         ),
         "beamforming_gain_min_db": _min(row["beamforming_gain_mean_db"] for row in rows),
         "beamforming_gain_max_db": _max(row["beamforming_gain_mean_db"] for row in rows),
+        "ofdm_papr_min_db": _min(row["ofdm_papr_mean_db"] for row in rows),
+        "ofdm_papr_max_db": _max(row["ofdm_papr_mean_db"] for row in rows),
+        "ofdm_spectral_flatness_min": _min(row["ofdm_spectral_flatness_mean"] for row in rows),
+        "ofdm_spectral_flatness_max": _max(row["ofdm_spectral_flatness_mean"] for row in rows),
+        "mimo_condition_min": _min(row["mimo_condition_mean"] for row in rows),
+        "mimo_condition_max": _max(row["mimo_condition_mean"] for row in rows),
         "rows": rows,
         "physical_validation": "unvalidated",
     }
@@ -99,6 +113,9 @@ def summarize(root: Path):
         f"- Localization range residual: {summary['localization_range_residual_min_m']} m to {summary['localization_range_residual_max_m']} m",
         f"- Localization geometry condition number: {summary['localization_geometry_condition_min']} to {summary['localization_geometry_condition_max']}",
         f"- Beamforming gain range: {summary['beamforming_gain_min_db']} dB to {summary['beamforming_gain_max_db']} dB",
+        f"- OFDM PAPR mean range: {summary['ofdm_papr_min_db']} dB to {summary['ofdm_papr_max_db']} dB",
+        f"- OFDM spectral flatness range: {summary['ofdm_spectral_flatness_min']} to {summary['ofdm_spectral_flatness_max']}",
+        f"- CSI condition number range: {summary['mimo_condition_min']} to {summary['mimo_condition_max']}",
         "- Physical validation: unvalidated",
         "",
     ]
